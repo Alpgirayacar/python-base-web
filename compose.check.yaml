@@ -1,0 +1,23 @@
+# Throwaway PostgreSQL for integration tests. Not for development: use docker-compose.yaml.
+# scripts/check runs it as project pyweb-check on port 58432; tests started from the IDE (or a
+# plain `uv run pytest`) run their own copy as project pyweb-ide on CHECK_DB_PORT=58433, so the two
+# never share a container. Both remove it (down -v) when they finish: nothing is left running
+# (docs/testing.md).
+name: pyweb-check
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: check
+      POSTGRES_PASSWORD: check
+      POSTGRES_DB: check
+    ports:
+      - "127.0.0.1:${CHECK_DB_PORT:-58432}:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      # -h 127.0.0.1: probe over TCP, so the image's socket-only init server never counts as ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U check -d check"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

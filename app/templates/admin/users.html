@@ -1,0 +1,66 @@
+{% extends "admin/base.html" %}
+{% set labels = {"superadmin": "Süper yönetici", "admin": "Yönetici", "editor": "Editör"} %}
+{% block title %}Kullanıcılar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Yönetim kullanıcıları</h1>
+    <p class="muted">Yalnızca bu listedeki etkin adresler Google ile giriş yapabilir. Rol değişince ya da hesap kapatılınca kullanıcının açık oturumları sona erer.</p>
+  </div>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>E-posta</th><th>Ad, rol, durum</th><th>Son giriş</th><th></th></tr></thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td>{{ user.email }}{% if not user.is_active %} <span class="badge badge-archived">Kapalı</span>{% endif %}</td>
+        <td>
+          <form class="row-form" method="post" action="/admin/users/{{ user.id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div>
+              <label for="name-{{ user.id }}">Ad</label>
+              <input id="name-{{ user.id }}" name="name" maxlength="200" value="{{ user.name }}">
+            </div>
+            <div>
+              <label for="role-{{ user.id }}">Rol</label>
+              <select id="role-{{ user.id }}" name="role">
+                {% for role in roles %}<option value="{{ role }}" {% if role == user.role %}selected{% endif %}>{{ labels[role] }}</option>{% endfor %}
+              </select>
+            </div>
+            <label class="check"><input type="checkbox" name="is_active" value="1" {% if user.is_active %}checked{% endif %}> Etkin</label>
+            <button type="submit" class="btn-sm">Kaydet</button>
+          </form>
+        </td>
+        <td class="nowrap">{{ user.last_login_at.strftime("%d.%m.%Y %H:%M") if user.last_login_at else "" }}</td>
+        <td class="num">
+          <form method="post" action="/admin/users/{{ user.id }}/delete">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn-danger btn-sm">Sil</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<section class="card" aria-labelledby="new-user">
+  <h2 id="new-user">Yeni kullanıcı</h2>
+  <form class="row-form" method="post" action="/admin/users">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grow">
+      <label for="email">Google e-posta adresi</label>
+      <input id="email" name="email" type="email" required maxlength="320">
+    </div>
+    <div class="grow">
+      <label for="name">Ad</label>
+      <input id="name" name="name" maxlength="200">
+    </div>
+    <div>
+      <label for="role">Rol</label>
+      <select id="role" name="role">{% for role in roles %}<option value="{{ role }}" {% if role == "editor" %}selected{% endif %}>{{ labels[role] }}</option>{% endfor %}</select>
+    </div>
+    <button type="submit">Ekle</button>
+  </form>
+</section>
+{% endblock %}

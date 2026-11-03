@@ -1,0 +1,185 @@
+{% extends "admin/base.html" %}
+{% from "partials/messages.html" import message %}
+{% set heading = "Yazıyı düzenle" if slug else "Yeni yazı" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="/admin/articles">Yazılar</a>
+    <h1>{{ heading }}</h1>
+  </div>
+  {% if slug and values.status == "published" %}<div class="page-actions"><a class="btn btn-secondary" href="{{ article_prefix }}/{{ slug }}">Sitede gör</a></div>{% endif %}
+</div>
+
+<form method="post" action="{{ '/admin/articles/' ~ slug if slug else '/admin/articles' }}" enctype="multipart/form-data" data-article-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <fieldset>
+    <legend>Yazı</legend>
+    <div class="field">
+      <label for="title">Başlık</label>
+      <input id="title" name="title" required maxlength="300" value="{{ values.title }}">
+    </div>
+    <div class="field">
+      <label for="slug">Kısa ad (slug)</label>
+      <input id="slug" name="slug" maxlength="200" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{{ values.slug }}">
+      <small>Boş bırakılırsa başlıktan üretilir. Yayındaki yazının kısa adı değişirse eski adres yeni adrese yönlenir.</small>
+    </div>
+    <div class="field">
+      <label for="summary">Özet</label>
+      <textarea id="summary" name="summary" maxlength="500" rows="2">{{ values.summary }}</textarea>
+      <small>Boş bırakılırsa metnin başından üretilir.</small>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="status">Durum</label>
+        <select id="status" name="status">
+          {% for value in statuses %}<option value="{{ value }}" {% if value == values.status %}selected{% endif %}>{{ {"draft": "Taslak", "published": "Yayında"}[value] }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="category">Kategori</label>
+        <select id="category" name="category">
+          <option value="">(yok)</option>
+          {% for value, name, depth in categories %}
+          <option value="{{ value }}" {% if value == values.category %}selected{% endif %}>{{ "— " * depth }}{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="tags">Etiketler</label>
+      <select id="tags" name="tags" multiple size="6">
+        {% for tag in tags %}<option value="{{ tag.slug }}" {% if tag.slug in values.tags %}selected{% endif %}>{{ tag.name }}</option>{% endfor %}
+      </select>
+      <small>Birden fazla seçmek için Ctrl (Mac'te Cmd) tuşuna basılı tutun.</small>
+    </div>
+  </fieldset>
+
+  <fieldset data-import
+            data-import-url="/admin/articles/import"
+            data-msg-working="Belge okunuyor…"
+            data-msg-done="Belgenin metni aktarıldı. Kaydetmeden önce gözden geçirin."
+            data-msg-failed="Belge aktarılamadı."
+            data-msg-choose="Önce bir belge seçin."
+            {% for code in ["file_type_not_allowed", "file_too_large", "document_empty", "document_encrypted", "document_too_long", "document_too_complex", "csrf_failed"] %}
+            data-msg-{{ code | replace("_", "-") }}="{{ message(code) }}"
+            {% endfor %}>
+    <legend>Belgeden içe aktar</legend>
+    <label for="import-file">Word (DOCX) ya da PDF belgesi (en fazla 20 MB)</label>
+    <div class="inline-field">
+      <input id="import-file" type="file" accept=".docx,.pdf" data-import-file>
+      <button type="button" class="btn-secondary" data-import-button>İçe aktar</button>
+    </div>
+    <p role="status" aria-live="polite" data-import-status></p>
+    <small>Belgedeki metin, başlıklarıyla birlikte metin alanına aktarılır. Resimler aktarılmaz; taranmış PDF okunamaz.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend><label for="body_html">İçerik</label></legend>
+    <span class="editor-bar" role="toolbar" aria-label="Metin biçimi" data-editor-bar="#body_html" data-msg-link="Bağlantı adresi (https://…):">
+      <button type="button" data-block="p">Paragraf</button>
+      <button type="button" data-block="h2">Başlık</button>
+      <button type="button" data-block="h3">Alt başlık</button>
+      <button type="button" data-inline="strong"><strong>K</strong></button>
+      <button type="button" data-inline="em"><em>İ</em></button>
+      <button type="button" data-block="blockquote">Alıntı</button>
+      <button type="button" data-block="list">Liste</button>
+      <button type="button" data-link>Bağlantı</button>
+    </span>
+    <textarea id="body_html" name="body_html" class="code" rows="20" spellcheck="true">{{ values.body_html }}</textarea>
+    <small>Metin HTML olarak saklanır ve kaydederken izin verilen etiketler dışındaki her şey temizlenir.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Yazarlar</legend>
+    <p class="hint">Sıra numarası verin; boş bırakılan kişi bu yazının yazarı değildir.</p>
+    <div class="field-row">
+      {% for author in authors %}
+      <div class="field">
+        <label for="author-{{ author.slug }}">{{ author.name }}</label>
+        <input id="author-{{ author.slug }}" name="author_order:{{ author.slug }}" type="number" min="1" max="99"
+               value="{{ (values.authors.index(author.slug) + 1) if author.slug in values.authors else '' }}">
+      </div>
+      {% else %}
+      <p>Henüz yazar yok. <a href="/admin/authors">Yazar ekle</a></p>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Arama motorları</legend>
+    <div class="field">
+      <label for="seo_title">SEO başlığı</label>
+      <input id="seo_title" name="seo_title" maxlength="70" value="{{ values.seo_title }}">
+    </div>
+    <div class="field">
+      <label for="seo_description">SEO açıklaması</label>
+      <textarea id="seo_description" name="seo_description" maxlength="160" rows="2">{{ values.seo_description }}</textarea>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Kapak görseli</legend>
+    {% if values.cover_url %}
+    <div class="preview">
+      <img src="{{ values.cover_url }}" alt="Mevcut kapak" height="120">
+      <label class="check"><input type="checkbox" name="cover_remove" value="1"> Kapağı kaldır</label>
+    </div>
+    {% endif %}
+    <label for="cover_file">Yeni kapak (JPEG, PNG, WebP; en fazla {{ limits.image }} MB)</label>
+    <input id="cover_file" name="cover_file" type="file" accept="image/jpeg,image/png,image/webp">
+    <small>Yeni bir görsel seçerseniz eskisinin yerini alır ve eskisi silinir.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Ses dosyası</legend>
+    {% if values.audio_url %}
+    <div class="preview">
+      <audio controls preload="none" src="{{ values.audio_url }}"></audio> {{ values.audio_name }}
+      <label class="check"><input type="checkbox" name="audio_remove" value="1"> Ses dosyasını kaldır</label>
+    </div>
+    {% endif %}
+    <label for="audio_file">Yeni ses dosyası (MP3; en fazla {{ limits.audio }} MB)</label>
+    <input id="audio_file" name="audio_file" type="file" accept="audio/mpeg,.mp3">
+  </fieldset>
+
+  <fieldset>
+    <legend>Belgeler</legend>
+    {% for row in values.documents %}
+    <div class="row-form field">
+      <input type="hidden" name="doc_id" value="{{ row.id }}">
+      <div>
+        <label for="doc-title-{{ loop.index }}">Başlık</label>
+        <input id="doc-title-{{ loop.index }}" name="doc_title" maxlength="150" value="{{ row.title }}">
+      </div>
+      {% if row.url %}<a href="{{ row.url }}">{{ row.name }}</a>{% endif %}
+      <label class="check"><input type="checkbox" name="doc_remove" value="{{ row.id }}"> Kaldır</label>
+    </div>
+    {% endfor %}
+    {% for index in range(3) %}
+    <div class="field-row">
+      <div class="field">
+        <label for="new-doc-title-{{ index }}">Yeni belge başlığı</label>
+        <input id="new-doc-title-{{ index }}" name="new_doc_title" maxlength="150">
+      </div>
+      <div class="field">
+        <label for="new-doc-file-{{ index }}">Dosya (PDF, DOCX; en fazla {{ limits.document }} MB)</label>
+        <input id="new-doc-file-{{ index }}" name="new_doc_file" type="file" accept=".pdf,.docx">
+      </div>
+    </div>
+    {% endfor %}
+  </fieldset>
+
+  <div class="form-actions"><button type="submit">Kaydet</button></div>
+</form>
+
+{% if slug %}
+<form class="card card-danger form-actions" method="post" action="/admin/articles/{{ slug }}/delete">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="btn-danger">Yazıyı sil</button>
+  <small>Yalnızca taslaklar silinebilir.</small>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/js/editor.js" defer></script>{% endblock %}

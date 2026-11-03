@@ -1,0 +1,3 @@
+/* The public site's styles. Intentionally empty: every project designs its own.
+   The one rule below is functional, not design: it hides the contact form's honeypot field. */
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

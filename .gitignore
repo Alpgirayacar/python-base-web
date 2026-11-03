@@ -1,0 +1,33 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Claude Code personal settings (shared settings.json IS committed after init)
+.claude/settings.local.json
+
+# Python / uv (pyproject.toml and uv.lock ARE committed)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+
+# Scratch output of AI assistant sessions (previews, screenshots, reports); never part of the repo.
+Claude outputs/
+
+# Production file store data on the server (docs/deployment.md); never part of the repo.
+/data/

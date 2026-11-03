@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/pager.html" import pager %}
+{% block title %}Ara · {{ app_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<h1>Ara</h1>
+<form method="get" action="/search" role="search">
+  <label for="q">Aranacak kelime</label>
+  <input id="q" name="q" type="search" value="{{ q }}" maxlength="100">
+  <button type="submit">Ara</button>
+</form>
+{% if q %}
+  {% include "web/_article_items.html" %}
+  {{ pager(page, pages, "/search", "&q=" ~ (q | urlencode)) }}
+{% endif %}
+{% endblock %}

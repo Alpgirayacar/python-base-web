@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  {% block meta %}{% endblock %}
+  <link rel="stylesheet" href="/static/css/site.css">
+  <script src="/static/js/beacon.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header>
+    <a href="/">{{ app_name }}</a>
+    <nav aria-label="Ana menü">
+      <a href="{{ article_prefix }}">Yazılar</a>
+      <a href="/search">Ara</a>
+      <a href="/contact">İletişim</a>
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <p>&copy; {{ app_name }}</p>
+  </footer>
+</body>
+</html>

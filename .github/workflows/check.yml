@@ -1,0 +1,38 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv (Python comes from .python-version)
+        uses: astral-sh/setup-uv@v6
+      - name: Verification contract (Docker is preinstalled on ubuntu runners)
+        # `sh scripts/check`, not `./scripts/check`: a project made from this template on Windows
+        # may lose the file's executable bit in git, and then the runner fails with exit code 126.
+        run: sh scripts/check
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Known vulnerabilities in locked dependencies (docs/security.md, Dependencies)
+        run: |
+          uv export --frozen --no-dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/requirements.txt"
+          uvx --python 3.14 pip-audit --strict -r "$RUNNER_TEMP/requirements.txt"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests in the image built from the same base as production
+        run: |
+          docker build --target test -t pybase-web-test .
+          docker run --rm pybase-web-test
+      - name: Production image builds
+        run: docker build --target production -t pybase-web .

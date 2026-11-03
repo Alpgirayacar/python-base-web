@@ -1,0 +1,28 @@
+{
+  "_comment": "BR-5 slug transliteration (spec 0004). Applied before lower-casing. Apostrophes are dropped so suffixes stay attached (Tanrı'yı -> tanriyi).",
+  "map": {
+    "ç": "c",
+    "Ç": "c",
+    "ğ": "g",
+    "Ğ": "g",
+    "ı": "i",
+    "I": "i",
+    "İ": "i",
+    "ö": "o",
+    "Ö": "o",
+    "ş": "s",
+    "Ş": "s",
+    "ü": "u",
+    "Ü": "u",
+    "â": "a",
+    "Â": "a",
+    "î": "i",
+    "Î": "i",
+    "û": "u",
+    "Û": "u",
+    "'": "",
+    "’": "",
+    "‘": "",
+    "`": ""
+  }
+}

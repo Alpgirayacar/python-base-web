@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "partials/pager.html" import pager %}
+{% block title %}{{ heading or "Yazılar" }} · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>{{ heading or "Yazılar" }}</h1>
+{% if description %}<p>{{ description }}</p>{% endif %}
+{% include "web/_article_items.html" %}
+{{ pager(page, pages, request.url.path) }}
+{% endblock %}

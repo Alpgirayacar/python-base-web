@@ -1,0 +1,88 @@
+# Production on a shared server (docs/deployment.md). Run from the repository root:
+#   docker compose -f docker-compose.prod.yaml config --quiet
+#   docker compose -f docker-compose.prod.yaml up -d --build
+# Differences from docker-compose.yaml (local development):
+#   - no database container: the app uses its own database and user on the server's shared
+#     PostgreSQL (main-db-postgres on the external postgres-network);
+#   - no reload, no source folder mounted: the code is baked into the image;
+#   - the app listens on 127.0.0.1 only and Nginx is the only way in (HTTPS, HSTS, /media/);
+#   - uploaded files live in a host folder (FILES_DATA_DIR), outside git and the containers,
+#     owned by uid 10001 (the image's user); Nginx serves it read-only under /media/.
+# Port (127.0.0.1 only; check it is free first): APP_HOST_PORT, default 8095, the same as in
+# deploy/nginx/site.conf.
+name: pybase-web
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-app-env: &app-env
+  APP_NAME: ${APP_NAME:-pybase-web}
+  ENVIRONMENT: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+psycopg://${PYWEB_DB_USER:-pybaseweb}:${PYWEB_DB_PASSWORD:?set in .env}@${PYWEB_DB_HOST:-main-db-postgres}:5432/${PYWEB_DB_NAME:-pybaseweb}
+  SESSION_SECRET: ${SESSION_SECRET:?run python3 scripts/set_env.py --security}
+  VIEW_SALT: ${VIEW_SALT:?run python3 scripts/set_env.py --security}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set in .env}
+  # Never off in production (Settings refuses it): __Host- cookies, Secure, dev login off.
+  SECURE_COOKIES: "true"
+  AUTH_DEV_LOGIN: "false"
+  INITIAL_SUPERADMINS: ${INITIAL_SUPERADMINS:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set in .env}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set in .env}
+  STORAGE_BACKEND: local
+  STORAGE_LOCAL_DIR: /data/files
+  STORAGE_PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}/media
+  IMAGE_MAX_MB: ${IMAGE_MAX_MB:-5}
+  AUDIO_MAX_MB: ${AUDIO_MAX_MB:-100}
+  DOCUMENT_MAX_MB: ${DOCUMENT_MAX_MB:-20}
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+  ARTICLE_PATH_PREFIX: ${ARTICLE_PATH_PREFIX:-/articles}
+
+services:
+  migrate:
+    build:
+      context: .
+      target: production
+    environment: *app-env
+    command: ["alembic", "upgrade", "head"]
+    networks: [default, postgres-network]
+    logging: *logging
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: production
+    environment: *app-env
+    # One worker on purpose: the sign-in rate limiter and the daily visitor set live in memory.
+    # --forwarded-allow-ips "*": the port is published on 127.0.0.1 only, so the one peer is Nginx
+    # on this machine, seen from inside the container as the Docker gateway. Without it uvicorn
+    # ignores X-Forwarded-For and every visitor has the gateway's address (one rate-limit bucket).
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]
+    volumes:
+      - ${FILES_DATA_DIR:-/opt/pybase-web/data/files}:/data/files
+    ports:
+      - "127.0.0.1:${APP_HOST_PORT:-8095}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [default, postgres-network]
+    logging: *logging
+    restart: unless-stopped
+
+networks:
+  # Created once on the server (docker network create postgres-network); main-db-postgres is on it.
+  postgres-network:
+    external: true

@@ -1,0 +1,48 @@
+{% extends "admin/base.html" %}
+{% block title %}Ayarlar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Site ayarları</h1>
+    <p class="muted">Her ayar bir anahtar (ör. <code>home.hero</code>) ve bir JSON değeridir.</p>
+  </div>
+</div>
+{% for key, value in values.items() %}
+<section class="card">
+  <h2><code>{{ key }}</code></h2>
+  <form method="post" action="/admin/settings">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="key" value="{{ key }}">
+    <div class="field">
+      <label for="value-{{ loop.index }}">Değer (JSON)</label>
+      <textarea id="value-{{ loop.index }}" name="value" class="code" rows="4">{{ value }}</textarea>
+    </div>
+    <div class="form-actions">
+      <button type="submit">Kaydet</button>
+      <button type="submit" class="btn-danger" form="delete-{{ loop.index }}">Sil</button>
+    </div>
+  </form>
+  <form id="delete-{{ loop.index }}" method="post" action="/admin/settings/delete">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="key" value="{{ key }}">
+  </form>
+</section>
+{% else %}
+<p class="card muted">Henüz ayar yok.</p>
+{% endfor %}
+<section class="card" aria-labelledby="new-setting">
+  <h2 id="new-setting">Yeni ayar</h2>
+  <form method="post" action="/admin/settings">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="key">Anahtar</label>
+      <input id="key" name="key" required maxlength="100" pattern="[a-z0-9]+([._][a-z0-9]+)*">
+    </div>
+    <div class="field">
+      <label for="value">Değer (JSON)</label>
+      <textarea id="value" name="value" class="code" rows="4">""</textarea>
+    </div>
+    <div class="form-actions"><button type="submit">Ekle</button></div>
+  </form>
+</section>
+{% endblock %}

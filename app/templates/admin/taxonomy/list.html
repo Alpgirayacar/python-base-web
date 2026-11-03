@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+{% set titles = {"categories": "Kategoriler", "tags": "Etiketler", "authors": "Yazarlar"} %}
+{% set new_titles = {"categories": "Yeni kategori", "tags": "Yeni etiket", "authors": "Yeni yazar"} %}
+{% block title %}{{ titles[kind] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ titles[kind] }}</h1>
+    <p class="muted">{{ rows | length }} kayıt</p>
+  </div>
+</div>
+<div class="card-grid">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ad</th><th>Kısa ad</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr><td><a href="/admin/{{ kind }}/{{ row.slug }}/edit">{{ row.name }}</a></td><td><code>{{ row.slug }}</code></td></tr>
+        {% else %}
+        <tr><td colspan="2" class="empty">Kayıt yok.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <section class="card" aria-labelledby="new-row">
+    <h2 id="new-row">{{ new_titles[kind] }}</h2>
+    <form method="post" action="/admin/{{ kind }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% set row = None %}
+      {% include "admin/taxonomy/_fields.html" %}
+      <div class="form-actions"><button type="submit">Ekle</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

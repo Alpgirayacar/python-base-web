@@ -1,0 +1,74 @@
+{
+ "slugify": [
+  [
+   "Tanrı'yı Tanımak",
+   "tanriyi-tanimak"
+  ],
+  [
+   "İsyankarlık",
+   "isyankarlik"
+  ],
+  [
+   "Ruhsal Gelişim",
+   "ruhsal-gelisim"
+  ],
+  [
+   "İSA MESİH VE DUA",
+   "isa-mesih-ve-dua"
+  ],
+  [
+   "  Göklerdeki   Babamız  ",
+   "goklerdeki-babamiz"
+  ],
+  [
+   "Müjde & Tövbe Çağrısı!",
+   "mujde-tovbe-cagrisi"
+  ],
+  [
+   "İyileşmek İster Misin?",
+   "iyilesmek-ister-misin"
+  ],
+  [
+   "Mezmur 91: Sığınak",
+   "mezmur-91-siginak"
+  ],
+  [
+   "Noël — Café",
+   "noel-cafe"
+  ],
+  [
+   "Tanrı’nın Planı",
+   "tanrinin-plani"
+  ],
+  [
+   "---",
+   ""
+  ],
+  [
+   "",
+   ""
+  ]
+ ],
+ "unique": [
+  [
+   "isyankarlik",
+   [],
+   "isyankarlik"
+  ],
+  [
+   "isyankarlik",
+   [
+    "isyankarlik"
+   ],
+   "isyankarlik-2"
+  ],
+  [
+   "isyankarlik",
+   [
+    "isyankarlik",
+    "isyankarlik-2"
+   ],
+   "isyankarlik-3"
+  ]
+ ]
+}

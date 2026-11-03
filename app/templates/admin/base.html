@@ -1,0 +1,96 @@
+<!doctype html>
+{% from "partials/messages.html" import message, notice as notice_text %}
+{% from "admin/_icons.html" import icon %}
+{#- Spec 0001 CB-6: (address, label, icon, who sees it). The rules themselves are in
+    app/admin/permissions.py; this only leaves out what the role cannot open. -#}
+{%- set menu = [
+  ("/admin", "Özet", "home", True),
+  ("/admin/articles", "Yazılar", "doc", True),
+  ("/admin/categories", "Kategoriler", "folder", True),
+  ("/admin/tags", "Etiketler", "tag", True),
+  ("/admin/authors", "Yazarlar", "person", True),
+  ("/admin/messages", "Mesajlar", "mail", can_admin),
+  ("/admin/settings", "Ayarlar", "settings", can_admin),
+  ("/admin/redirects", "Yönlendirmeler", "redirect", can_admin),
+  ("/admin/users", "Kullanıcılar", "users", can_superadmin),
+  ("/admin/audit", "İşlem kaydı", "list", can_superadmin),
+] %}
+{%- set path = request.url.path %}
+{%- set role_labels = {"superadmin": "Süper yönetici", "admin": "Yönetici", "editor": "Editör"} %}
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Yönetim{% endblock %} · {{ app_name }} Yönetim Paneli</title>
+  <link rel="stylesheet" href="/static/css/admin.css">
+  <script src="/static/js/admin.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">İçeriğe geç</a>
+  {% if caller and caller.is_person %}
+  {%- set who = caller.name or caller.email or "" %}
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="/admin">
+          <span class="brand-name">{{ app_name }}</span>
+          <span class="brand-sub">Yönetim Paneli</span>
+        </a>
+        <button type="button" class="menu-toggle" aria-controls="admin-menu" aria-expanded="false" aria-label="Menüyü aç" data-label-open="Menüyü aç" data-label-close="Menüyü kapat">
+          {{ icon("menu", "icon-open") }}{{ icon("close", "icon-close") }}
+        </button>
+      </div>
+      <nav id="admin-menu" class="nav" aria-label="Yönetim menüsü">
+        <ul>
+          {% for href, label, name, visible in menu if visible %}
+          {%- set current = path == href or (href != "/admin" and path.startswith(href ~ "/")) %}
+          <li><a href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ icon(name) }}<span>{{ label }}</span></a></li>
+          {% endfor %}
+        </ul>
+        <ul>
+          <li><a class="nav-site" href="/">{{ icon("external") }}<span>Siteyi aç</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+    <div class="content">
+      <header class="topbar">
+        <div class="topbar-label">{{ self.title() }}</div>
+        <div class="topbar-user">
+          <span class="user" title="{{ caller.email or '' }}">
+            <span class="avatar" aria-hidden="true">{{ (who[:1] or "?") | upper }}</span>
+            <span class="user-name">{{ who }}</span>
+            <span class="user-role">{{ role_labels.get(caller.kind, caller.kind) }}</span>
+          </span>
+          <form method="post" action="/admin/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn-secondary">Çıkış yap</button>
+          </form>
+        </div>
+      </header>
+      <main id="main" class="page" tabindex="-1">
+        {% if error %}<p class="flash flash-error" role="alert">{{ message(error) }}</p>{% endif %}
+        {% if notice %}<p class="flash flash-success" role="status">{{ notice_text(notice) }}</p>{% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+  {#- Not signed in (the sign-in page, or an error before sign-in): no menu, one card. -#}
+  <main id="main" class="solo" tabindex="-1">
+    <a class="brand" href="/">
+      <span class="brand-name">{{ app_name }}</span>
+      <span class="brand-sub">Yönetim Paneli</span>
+    </a>
+    <div class="card solo-card">
+      {% if error %}<p class="flash flash-error" role="alert">{{ message(error) }}</p>{% endif %}
+      {% if notice %}<p class="flash flash-success" role="status">{{ notice_text(notice) }}</p>{% endif %}
+      {{ self.content() }}
+    </div>
+    <p class="solo-help">Sorun mu var? Site yöneticisiyle iletişime geçin.</p>
+  </main>
+  {% endif %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

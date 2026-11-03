@@ -1,0 +1,14 @@
+<ul>
+  {% for article in articles %}
+  <li>
+    <article>
+      {% if article.cover %}<img src="{{ file_url(article.cover) }}" alt="" width="{{ article.cover.width }}" height="{{ article.cover.height }}" loading="lazy">{% endif %}
+      <h2><a href="{{ article_prefix }}/{{ article.slug }}">{{ article.title }}</a></h2>
+      {% if article.published_at %}<time datetime="{{ article.published_at.isoformat() }}">{{ article.published_at.strftime("%d.%m.%Y") }}</time>{% endif %}
+      <p>{{ article.summary }}</p>
+    </article>
+  </li>
+  {% else %}
+  <li>Henüz yazı yok.</li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,9 @@
+{% macro pager(page, pages, base, extra="") -%}
+{% if pages > 1 %}
+<nav aria-label="Sayfalar">
+  {% if page > 1 %}<a href="{{ base }}?page={{ page - 1 }}{{ extra }}" rel="prev">Önceki</a>{% endif %}
+  <span>Sayfa {{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a href="{{ base }}?page={{ page + 1 }}{{ extra }}" rel="next">Sonraki</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}

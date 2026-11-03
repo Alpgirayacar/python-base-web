@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ app_name }}</h1>
+<section aria-labelledby="latest">
+  <h2 id="latest">Son yazılar</h2>
+  {% include "web/_article_items.html" %}
+  <p><a href="{{ article_prefix }}">Tüm yazılar</a></p>
+</section>
+{% endblock %}

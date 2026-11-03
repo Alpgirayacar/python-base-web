@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+{% from "partials/pager.html" import pager %}
+{% block title %}Yönlendirmeler{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Yönlendirmeler</h1>
+    <p class="muted">Sitede bulunamayan bir adres buradaki kayda göre yeni adrese yönlenir. Yayındaki bir yazının kısa adı değişince kayıt kendiliğinden eklenir.</p>
+  </div>
+</div>
+<section class="card" aria-labelledby="new-redirect">
+  <h2 id="new-redirect">Yeni yönlendirme</h2>
+  <form class="row-form" method="post" action="/admin/redirects">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grow">
+      <label for="source_path">Eski adres</label>
+      <input id="source_path" name="source_path" required maxlength="500" placeholder="/eski-adres">
+    </div>
+    <div class="grow">
+      <label for="target_path">Yeni adres</label>
+      <input id="target_path" name="target_path" required maxlength="500" placeholder="/yeni-adres">
+    </div>
+    <div>
+      <label for="status_code">Kod</label>
+      <select id="status_code" name="status_code"><option value="301">301 (kalıcı)</option><option value="302">302 (geçici)</option></select>
+    </div>
+    <button type="submit">Ekle</button>
+  </form>
+</section>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Eski adres</th><th>Yeni adres</th><th class="num">Kod</th><th class="num">Kullanım</th><th></th></tr></thead>
+    <tbody>
+      {% for row in result.items %}
+      <tr>
+        <td><code>{{ row.source_path }}</code></td>
+        <td><code>{{ row.target_path }}</code></td>
+        <td class="num">{{ row.status_code }}</td>
+        <td class="num">{{ row.hit_count }}</td>
+        <td class="num">
+          <form method="post" action="/admin/redirects/{{ row.id }}/delete">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn-danger btn-sm">Sil</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty">Yönlendirme yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pager(page, pages, "/admin/redirects") }}
+{% endblock %}

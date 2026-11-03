@@ -1,0 +1,91 @@
+# Local development: PostgreSQL + one-off migration + the app with auto-reload.
+#   cp .env.example .env && python scripts/set_env.py --security   (once)
+#   docker compose up -d --build
+#   http://127.0.0.1:8095 (site)   http://127.0.0.1:8095/admin (admin area)
+# Every port is bound to 127.0.0.1 only. Secrets come from .env (never committed).
+name: pybase-web
+
+x-app-env: &app-env
+  APP_NAME: ${APP_NAME:-pybase-web}
+  ENVIRONMENT: local
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pyweb}:${POSTGRES_PASSWORD:?set in .env}@db:5432/${POSTGRES_DB:-pyweb}
+  SESSION_SECRET: ${SESSION_SECRET:?run python scripts/set_env.py --security}
+  VIEW_SALT: ${VIEW_SALT:?run python scripts/set_env.py --security}
+  PUBLIC_BASE_URL: http://127.0.0.1:${APP_HOST_PORT:-8095}
+  # Plain http locally: cookies without Secure and without the __Host- prefix.
+  SECURE_COOKIES: "false"
+  AUTH_DEV_LOGIN: ${AUTH_DEV_LOGIN:-true}
+  INITIAL_SUPERADMINS: ${INITIAL_SUPERADMINS:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  STORAGE_BACKEND: local
+  STORAGE_LOCAL_DIR: /data/files
+  # The app serves /media/ itself in development (in production Nginx does).
+  STORAGE_PUBLIC_BASE_URL: http://127.0.0.1:${APP_HOST_PORT:-8095}/media
+  IMAGE_MAX_MB: ${IMAGE_MAX_MB:-5}
+  AUDIO_MAX_MB: ${AUDIO_MAX_MB:-100}
+  DOCUMENT_MAX_MB: ${DOCUMENT_MAX_MB:-20}
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+  ARTICLE_PATH_PREFIX: ${ARTICLE_PATH_PREFIX:-/articles}
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pyweb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-pyweb}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build:
+      context: .
+      target: production
+    environment: *app-env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: production
+    environment:
+      <<: *app-env
+      # Docker Desktop on Windows/macOS does not pass file events into bind mounts.
+      WATCHFILES_FORCE_POLLING: "true"
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000",
+              "--reload", "--reload-dir", "/app/app", "--proxy-headers"]
+    volumes:
+      - ./app:/app/app:ro
+      - files:/data/files
+    ports:
+      - "127.0.0.1:${APP_HOST_PORT:-8095}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  files:

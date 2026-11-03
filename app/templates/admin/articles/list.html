@@ -1,0 +1,46 @@
+{% extends "admin/base.html" %}
+{% from "partials/pager.html" import pager %}
+{% from "admin/_icons.html" import icon %}
+{% set status_labels = {"draft": "Taslak", "published": "Yayında"} %}
+{% block title %}Yazılar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Yazılar</h1>
+    <p class="muted">{{ result.total }} yazı</p>
+  </div>
+  <div class="page-actions"><a class="btn" href="/admin/articles/new">{{ icon("plus") }}<span>Yeni yazı</span></a></div>
+</div>
+<form class="toolbar" method="get" action="/admin/articles" role="search">
+  <div class="grow">
+    <label for="q">Başlıkta ara</label>
+    <input id="q" name="q" type="search" value="{{ q }}" maxlength="100">
+  </div>
+  <div>
+    <label for="status">Durum</label>
+    <select id="status" name="status">
+      <option value="">Hepsi</option>
+      {% for value in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ status_labels[value] }}</option>{% endfor %}
+    </select>
+  </div>
+  <button type="submit">Süz</button>
+</form>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Başlık</th><th>Durum</th><th>Yayın tarihi</th><th class="num">Okunma</th></tr></thead>
+    <tbody>
+      {% for article in result.items %}
+      <tr>
+        <td><a href="/admin/articles/{{ article.slug }}/edit">{{ article.title }}</a></td>
+        <td><span class="badge badge-{{ article.status }}">{{ status_labels[article.status] }}</span></td>
+        <td class="nowrap">{{ article.published_at.strftime("%d.%m.%Y %H:%M") if article.published_at else "" }}</td>
+        <td class="num">{{ article.view_count }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="empty">Yazı yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pager(page, pages, "/admin/articles", "&status=" ~ (status | urlencode) ~ "&q=" ~ (q | urlencode)) }}
+{% endblock %}

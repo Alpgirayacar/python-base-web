@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% from "partials/messages.html" import message %}
+{% block title %}{{ status }}{% endblock %}
+{% block content %}
+<div{% if caller and caller.is_person %} class="card"{% endif %}>
+  <h1>{% if status == 403 %}Erişim yok{% elif status == 404 %}Bulunamadı{% elif status >= 500 %}Bir hata oluştu{% else %}İstek tamamlanamadı{% endif %}</h1>
+  <p class="muted">{{ message(code) }}</p>
+  {% if request_id and status >= 500 %}<p>Hata kodu: <code>{{ request_id }}</code></p>{% endif %}
+  <p><a class="btn" href="/admin">Yönetim ana sayfası</a></p>
+</div>
+{% endblock %}

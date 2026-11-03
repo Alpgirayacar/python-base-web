@@ -1,0 +1,12 @@
+# Normalize line endings; POSIX scripts must stay LF even on Windows checkouts (autocrlf=true),
+# otherwise `sh` fails on the carriage return.
+* text=auto
+scripts/* text eol=lf
+*.sh text eol=lf
+*.md text
+*.yml text
+*.json text
+# Containers are Linux: env files and entrypoints must stay LF (docs/security.md, Secrets)
+.env* text eol=lf
+Dockerfile text eol=lf
+*.py text eol=lf

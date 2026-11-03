@@ -1,0 +1,36 @@
+{% extends "admin/base.html" %}
+{% set labels = {"new": "Yeni", "read": "Okundu", "archived": "Arşiv"} %}
+{% block title %}Mesaj{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="/admin/messages">Listeye dön</a>
+    <h1>{{ message.subject or "(konu yok)" }}</h1>
+  </div>
+  <form class="page-actions" method="post" action="/admin/messages/{{ message.id }}/delete">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="btn-danger">Sil</button>
+  </form>
+</div>
+<section class="card">
+  <dl class="facts">
+    <dt>Gönderen</dt><dd>{{ message.name }} &lt;<a href="mailto:{{ message.email }}">{{ message.email }}</a>&gt;</dd>
+    <dt>Tarih</dt><dd>{{ message.created_at.strftime("%d.%m.%Y %H:%M") }}</dd>
+    <dt>Durum</dt><dd><span class="badge badge-{{ message.status }}">{{ labels[message.status] }}</span></dd>
+  </dl>
+</section>
+<section class="card" aria-labelledby="message-body">
+  <h2 id="message-body">Mesaj</h2>
+  <pre class="message-body">{{ message.body }}</pre>
+</section>
+<form class="toolbar" method="post" action="/admin/messages/{{ message.id }}/status">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div>
+    <label for="status">Durum</label>
+    <select id="status" name="status">
+      {% for value in statuses %}<option value="{{ value }}" {% if value == message.status %}selected{% endif %}>{{ labels[value] }}</option>{% endfor %}
+    </select>
+  </div>
+  <button type="submit">Değiştir</button>
+</form>
+{% endblock %}

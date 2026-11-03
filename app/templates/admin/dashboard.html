@@ -1,0 +1,42 @@
+{% extends "admin/base.html" %}
+{% block title %}Özet{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Özet</h1>
+    <p class="muted">Son {{ summary.days }} gün</p>
+  </div>
+  <div class="page-actions"><a class="btn" href="/admin/articles/new">Yeni yazı</a></div>
+</div>
+<div class="card-grid">
+  <section class="table-wrap" aria-labelledby="per-day">
+    <h2 id="per-day">Günlük sayfa görüntüleme</h2>
+    <table>
+      <thead><tr><th>Gün</th><th class="num">Görüntüleme</th><th class="num">Ziyaret</th></tr></thead>
+      <tbody>
+        {% for row in summary.pages_per_day %}
+        <tr><td class="nowrap">{{ row.day.strftime("%d.%m.%Y") }}</td><td class="num">{{ row.views }}</td><td class="num">{{ row.visits }}</td></tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">Henüz kayıt yok.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card" aria-labelledby="drafts">
+    <h2 id="drafts">Taslaklar ({{ drafts.total }})</h2>
+    <ul class="link-list">
+      {% for article in drafts.items %}<li><a href="/admin/articles/{{ article.slug }}/edit">{{ article.title }}</a></li>{% else %}<li class="muted">Taslak yok.</li>{% endfor %}
+    </ul>
+  </section>
+  {% for title, rows in [("En çok görüntülenen sayfalar", summary.top_pages), ("Tıklamalar", summary.top_clicks), ("Cihazlar", summary.devices), ("Kaynaklar", summary.sources)] %}
+  <section class="table-wrap">
+    <h2>{{ title }}</h2>
+    <table>
+      <tbody>
+        {% for row in rows %}<tr><td>{{ row.name or "(doğrudan)" }}</td><td class="num">{{ row.count }}</td></tr>{% else %}<tr><td class="empty">Henüz kayıt yok.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

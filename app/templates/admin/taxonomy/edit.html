@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% set titles = {"categories": "Kategori", "tags": "Etiket", "authors": "Yazar"} %}
+{% set lists = {"categories": "Kategoriler", "tags": "Etiketler", "authors": "Yazarlar"} %}
+{% block title %}{{ titles[kind] }}: {{ row.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="/admin/{{ kind }}">{{ lists[kind] }}</a>
+    <h1>{{ titles[kind] }}: {{ row.name }}</h1>
+  </div>
+</div>
+<section class="card">
+  <form method="post" action="/admin/{{ kind }}/{{ row.slug }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% include "admin/taxonomy/_fields.html" %}
+    <div class="form-actions"><button type="submit">Kaydet</button></div>
+  </form>
+</section>
+<form class="card card-danger form-actions" method="post" action="/admin/{{ kind }}/{{ row.slug }}/delete">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="btn-danger">Sil</button>
+  <small>Yazılarda kullanılan kayıt silinemez.</small>
+</form>
+{% endblock %}

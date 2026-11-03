@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% block title %}İşlem kaydı{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>İşlem kaydı</h1>
+    <p class="muted">Yönetim panelinde yapılan her değişiklik (son {{ rows | length }} kayıt).</p>
+  </div>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Zaman</th><th>Kullanıcı</th><th>Rol</th><th>İşlem</th><th>Adres</th><th class="num">Sonuç</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="nowrap">{{ row.at.strftime("%d.%m.%Y %H:%M:%S") }}</td>
+        <td>{{ row.email }}</td>
+        <td><span class="badge">{{ row.role }}</span></td>
+        <td>{{ row.method }}</td>
+        <td><code>{{ row.path }}</code></td>
+        <td class="num">{{ row.status }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">Kayıt yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
