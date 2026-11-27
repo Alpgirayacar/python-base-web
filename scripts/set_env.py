@@ -5,6 +5,7 @@ Run from the repository root (any Python 3.9+):
     python scripts/set_env.py --security       # SESSION_SECRET + VIEW_SALT (random)
     python scripts/set_env.py --google         # GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (asked)
     python scripts/set_env.py --turnstile      # TURNSTILE_SITE_KEY + TURNSTILE_SECRET_KEY (asked)
+    python scripts/set_env.py --cloudflare     # Cloudflare Web Analytics token, account, site tag
     python3 scripts/set_env.py --server        # PYWEB_DB_PASSWORD on the server (random)
     python scripts/set_env.py KEY=value KEY2   # any key; a key without a value is asked
 
@@ -31,12 +32,20 @@ PRESETS: dict[str, list[tuple[str, str | None]]] = {
     # key, fixed value (None: ask)
     "google": [("GOOGLE_CLIENT_ID", None), ("GOOGLE_CLIENT_SECRET", None)],
     "turnstile": [("TURNSTILE_SITE_KEY", None), ("TURNSTILE_SECRET_KEY", None)],
+    "cloudflare": [
+        ("CLOUDFLARE_API_TOKEN", None),
+        ("CLOUDFLARE_ACCOUNT_ID", None),
+        ("CLOUDFLARE_WEB_ANALYTICS_SITE_TAG", None),
+    ],
 }
 PROMPTS = {
     "GOOGLE_CLIENT_ID": "Google OAuth Client ID (...apps.googleusercontent.com)",
     "GOOGLE_CLIENT_SECRET": "Google OAuth Client secret (ekranda gorunmez)",
     "TURNSTILE_SITE_KEY": "Turnstile site key",
     "TURNSTILE_SECRET_KEY": "Turnstile secret key (ekranda gorunmez)",
+    "CLOUDFLARE_API_TOKEN": "Cloudflare API token, Account Analytics: Read (ekranda gorunmez)",
+    "CLOUDFLARE_ACCOUNT_ID": "Cloudflare Account ID (32 karakter)",
+    "CLOUDFLARE_WEB_ANALYTICS_SITE_TAG": "Web Analytics site tag (32 karakter)",
 }
 # Made here, never asked and never printed.
 SECURITY_GENERATED = ("SESSION_SECRET", "VIEW_SALT")

@@ -2,11 +2,18 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.pagination import Page, PageRequest
-from app.models.site import ContactMessage, Redirect, SiteEventDaily, SiteSetting
+from app.models.site import (
+    CF_TOTAL,
+    CloudflareDailyStat,
+    ContactMessage,
+    Redirect,
+    SiteEventDaily,
+    SiteSetting,
+)
 from app.repositories.base import SqlRepository
 
 
@@ -123,3 +130,75 @@ class SiteEventRepository(SqlRepository[SiteEventDaily]):
             .limit(limit)
         )
         return [(str(row[0]), int(row[1])) for row in self.session.execute(query)]
+
+
+@dataclass(frozen=True)
+class CloudflareRow:
+    """One number of one day as Cloudflare gave it (spec 0002)."""
+
+    kind: str
+    key: str
+    page_views: int
+    visits: int
+
+
+class CloudflareStatRepository(SqlRepository[CloudflareDailyStat]):
+    model = CloudflareDailyStat
+
+    def replace_day(self, day: date, rows: list[CloudflareRow], fetched_at: datetime) -> None:
+        """The day's rows instead of the ones kept before: a day fetched again never doubles."""
+        self.session.execute(delete(CloudflareDailyStat).where(CloudflareDailyStat.day == day))
+        self.session.add_all(
+            CloudflareDailyStat(
+                day=day,
+                kind=row.kind,
+                key=row.key,
+                page_views=row.page_views,
+                visits=row.visits,
+                fetched_at=fetched_at,
+            )
+            for row in rows
+        )
+
+    def stored_days(self, first: date, last: date) -> set[date]:
+        query = select(CloudflareDailyStat.day).where(
+            CloudflareDailyStat.kind == CF_TOTAL,
+            CloudflareDailyStat.day.between(first, last),
+        )
+        return set(self.session.scalars(query))
+
+    def per_day(self, first: date, last: date) -> list[tuple[date, int, int]]:
+        query = (
+            select(
+                CloudflareDailyStat.day,
+                CloudflareDailyStat.page_views,
+                CloudflareDailyStat.visits,
+            )
+            .where(
+                CloudflareDailyStat.kind == CF_TOTAL, CloudflareDailyStat.day.between(first, last)
+            )
+            .order_by(CloudflareDailyStat.day)
+        )
+        return [(row[0], int(row[1]), int(row[2])) for row in self.session.execute(query)]
+
+    def top(self, kind: str, first: date, last: date, limit: int) -> list[tuple[str, int, int]]:
+        """A list kind summed over the days (only each day's kept top rows are summed)."""
+        views = func.sum(CloudflareDailyStat.page_views)
+        query = (
+            select(CloudflareDailyStat.key, views, func.sum(CloudflareDailyStat.visits))
+            .where(CloudflareDailyStat.kind == kind, CloudflareDailyStat.day.between(first, last))
+            .group_by(CloudflareDailyStat.key)
+            .order_by(views.desc(), CloudflareDailyStat.key)
+            .limit(limit)
+        )
+        return [(row[0], int(row[1]), int(row[2])) for row in self.session.execute(query)]
+
+    def bounds(self) -> tuple[date | None, date | None, datetime | None]:
+        """The first and last kept day and the latest fetch."""
+        query = select(
+            func.min(CloudflareDailyStat.day),
+            func.max(CloudflareDailyStat.day),
+            func.max(CloudflareDailyStat.fetched_at),
+        ).where(CloudflareDailyStat.kind == CF_TOTAL)
+        first, last, fetched = self.session.execute(query).one()
+        return first, last, fetched

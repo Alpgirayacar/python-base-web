@@ -17,6 +17,7 @@ from app.repositories.content import (
 )
 from app.repositories.files import FileAttachmentRepository, StoredFileRepository
 from app.repositories.site import (
+    CloudflareStatRepository,
     ContactMessageRepository,
     RedirectRepository,
     SiteEventRepository,
@@ -46,6 +47,7 @@ class UnitOfWork:
         self.settings = SiteSettingRepository(self.session)
         self.redirects = RedirectRepository(self.session)
         self.site_events = SiteEventRepository(self.session)
+        self.cloudflare_stats = CloudflareStatRepository(self.session)
 
     def commit(self) -> None:
         self.session.commit()

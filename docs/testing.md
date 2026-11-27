@@ -33,7 +33,8 @@
   belge ile yazı oluşturma ve yayın, sitede görünmesi; taslak sitede 404; kapak değişince eski dosya
   depodan silinir; başarısız kayıt yüklemeleri geri alır; yayındaki yazının slug'ı değişince
   yönlendirme ve eski adresin 301'i; belge içe aktarma; geliştirme `/media`; iletişim formu (honeypot,
-  CSRF); sayfa görüntüleme ve tıklama beacon'ı `site_events_daily`'ye ulaşır.
+  CSRF); sayfa görüntüleme artık sayılmaz, yalnızca süzgeçten geçen tıklamalar `site_events_daily`'ye ulaşır
+  (spec 0002).
 
 ## Kaynak temizliği (resource hygiene)
 

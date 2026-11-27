@@ -4,7 +4,8 @@ Every /admin route names its minimum role here. A route missing from the table i
 everyone (403), and tests/unit/test_security.py fails until the table and the routes match.
 Roles include the rights of the roles below them: superadmin > admin > editor.
 
-  editor      content: articles, categories, tags, authors, files, the dashboard
+  editor      content: articles, categories, tags, authors, files, the dashboard and the
+              Cloudflare visit history
   admin       + contact messages, site settings, redirects
   superadmin  + admin users, the audit log
 """
@@ -36,6 +37,7 @@ RULES: dict[tuple[str, str], str] = {
     ("POST", f"{PREFIX}/logout"): EDITOR,
     # content
     ("GET", PREFIX): EDITOR,
+    ("GET", f"{PREFIX}/cloudflare"): EDITOR,  # spec 0002: kept Cloudflare numbers
     ("GET", f"{PREFIX}/articles"): EDITOR,
     ("GET", f"{PREFIX}/articles/new"): EDITOR,
     ("POST", f"{PREFIX}/articles"): EDITOR,

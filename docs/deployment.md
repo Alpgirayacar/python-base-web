@@ -47,10 +47,18 @@ python3 scripts/set_env.py --server --security     # PYWEB_DB_PASSWORD, SESSION_
 python3 scripts/set_env.py --google                # GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET
 python3 scripts/set_env.py PUBLIC_BASE_URL=https://example.com INITIAL_SUPERADMINS=ben@example.com
 python3 scripts/set_env.py --turnstile             # isteğe bağlı
+python3 scripts/set_env.py --cloudflare            # ziyaret sayıları için (spec 0002)
+python3 scripts/set_env.py CLOUDFLARE_WEB_ANALYTICS_BEACON=true   # site Cloudflare arkasındaysa
 grep -v '^#' .env | grep -v '^$' | cut -d= -f1     # yalnızca adlar
 ```
 
 Sırlar bilgisayardaki `.env`'den kopyalanmaz; sunucuda üretilir.
+
+Site ziyaretleri kendisi saymaz; ziyaret ve sayfa görüntüleme Cloudflare Web Analytics'ten gelir
+(spec 0002). Cloudflare API token'ının yetkisi yalnızca "Account > Account Analytics > Read" olmalıdır.
+Token yoksa panel ziyaret sayısı gösteremez ve geçmiş kaydı çalışmaz; site etkilenmez. Token sunucuda
+`.env`'ye girildikten sonra `app` yeniden başlatılır; ilk kayıt turu 2 dakika sonra loglarda görünür
+(`cloudflare history: … saved`).
 
 ## 3 · Veritabanı kullanıcısı ve veritabanı
 
@@ -99,6 +107,8 @@ curl -s -o /dev/null -w '%{http_code}\n' -X PUT https://example.com/media/deneme
 - Google Cloud Console → OAuth istemcisi → Authorized redirect URIs:
   `https://example.com/admin/auth/google/callback`; onay ekranı **Published**.
 - Cloudflare Turnstile (kullanılıyorsa) → Hostname listesinde `example.com`.
+- Cloudflare Web Analytics → siteyi "Automatic setup" ile ekleyin; site tag'i ve hesap kimliğini
+  `--cloudflare` ile girin, `CLOUDFLARE_WEB_ANALYTICS_BEACON=true` yapın (yoksa CSP betiği engeller).
 
 ## Bu şablondan gelen kurulum tuzakları
 

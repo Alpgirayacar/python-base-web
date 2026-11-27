@@ -5,6 +5,7 @@ import re
 import pytest
 from sqlalchemy import Engine, text
 
+from app.web.tracking import PageViewMiddleware
 from tests.integration.conftest import Browser, Site
 from tests.support import MEDIA_BASE, blank_pdf, docx, jpeg, png
 
@@ -201,12 +202,49 @@ def test_contact_form_stores_a_message(site: Site, engine: Engine) -> None:
     assert [tuple(row) for row in rows] == [("Visitor", "visitor@example.com", "Hello!")]
 
 
-def test_page_views_and_clicks_reach_the_daily_totals(site: Site, engine: Engine) -> None:
+def test_pages_are_not_counted_and_only_filtered_clicks_reach_the_daily_totals(
+    site: Site, engine: Engine
+) -> None:
+    """Spec 0002 CB-1 and CB-6: page views come from Cloudflare; a click counts only from a page
+    of this site, never from a bot, a signed-in admin or a repeat within 2 seconds."""
+    same_site = {"sec-fetch-site": "same-origin"}
+    visitor = site.browser()
+    assert visitor.get("/").status_code == 200
+    assert visitor.client.post("/e", data={"n": "share"}, headers=same_site).status_code == 204
+    assert visitor.client.post("/e", data={"n": "share"}, headers=same_site).status_code == 204
+    assert visitor.client.post("/e", data={"n": "social"}).status_code == 204  # no header
+    cross = {"sec-fetch-site": "cross-site"}
+    assert visitor.client.post("/e", data={"n": "social"}, headers=cross).status_code == 204
+    assert (
+        visitor.client.post("/e", data={"n": "not-on-the-list"}, headers=same_site).status_code
+        == 204
+    )
+    bot = site.browser()
+    bot.client.headers["user-agent"] = "Googlebot/2.1"
+    assert bot.client.post("/e", data={"n": "social"}, headers=same_site).status_code == 204
+    admin = site.superadmin()
+    assert admin.client.post("/e", data={"n": "audio-play"}, headers=same_site).status_code == 204
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text("SELECT kind, name, count, visits FROM site_events_daily ORDER BY kind, name")
+        ).all()
+    assert [tuple(row) for row in rows] == [("click", "share", 1, 0)]
+
+
+def test_the_kept_page_view_middleware_still_counts_when_added_back(
+    site: Site, engine: Engine
+) -> None:
+    """Spec 0002 CB-1: PageViewMiddleware is not added any more, but it stays working so it can
+    be turned back on (app/main.py says how)."""
+    site.app.add_middleware(
+        PageViewMiddleware,
+        container=site.app.state.container,
+        classifier=site.app.state.visitors,
+        daily=site.app.state.daily_visitors,
+    )
     visitor = site.browser()
     assert visitor.get("/").status_code == 200
     assert visitor.get("/").status_code == 200
-    assert visitor.client.post("/e", data={"n": "share"}).status_code == 204
-    assert visitor.client.post("/e", data={"n": "not-on-the-list"}).status_code == 204
     bot = site.browser()
     bot.client.headers["user-agent"] = "Googlebot/2.1"
     assert bot.get("/").status_code == 200
@@ -215,4 +253,4 @@ def test_page_views_and_clicks_reach_the_daily_totals(site: Site, engine: Engine
         rows = connection.execute(
             text("SELECT kind, name, count, visits FROM site_events_daily ORDER BY kind, name")
         ).all()
-    assert [tuple(row) for row in rows] == [("click", "share", 1, 0), ("page", "/", 2, 1)]
+    assert [tuple(row) for row in rows] == [("page", "/", 2, 1)]

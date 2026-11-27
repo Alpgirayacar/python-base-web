@@ -1,23 +1,50 @@
 {% extends "admin/base.html" %}
 {% block title %}Özet{% endblock %}
 {% block content %}
+{%- set device_labels = {"mobile": "Telefon", "tablet": "Tablet", "desktop": "Bilgisayar"} %}
+{%- set cf_errors = {"auth": "anahtar ya da hesap kimliği kabul edilmedi", "http": "Cloudflare'e ulaşılamadı", "query": "Cloudflare soruyu anlamadı"} %}
 <div class="page-header">
   <div>
     <h1>Özet</h1>
-    <p class="muted">Son {{ summary.days }} gün</p>
+    <p class="muted">Son {{ days }} gün</p>
   </div>
   <div class="page-actions"><a class="btn" href="/admin/articles/new">Yeni yazı</a></div>
 </div>
+
+{#- Spec 0002 CB-4: visits and page views come from Cloudflare Web Analytics, not from the site. -#}
+<section class="card" aria-labelledby="visitors-title">
+  <h2 id="visitors-title">Ziyaretçiler</h2>
+  <p class="muted"><strong>Kaynak: Cloudflare Web Analytics</strong> — bu sayılar sitenin kendi sayacından değil, Cloudflare'den alınmaktadır.
+    {%- if cloudflare.state == "ok" and cloudflare.summary.fetched_at %} Alındığı an: {{ local(cloudflare.summary.fetched_at).strftime("%d.%m.%Y %H:%M") }}.{% endif %}</p>
+  {% if cloudflare.state == "ok" %}
+  {%- set cf = cloudflare.summary %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Son {{ days }} gün</th><th class="num">Sayı</th></tr></thead>
+      <tbody>
+        <tr><td>Ziyaret</td><td class="num">{{ cf.visits }}</td></tr>
+        <tr><td>Sayfa görüntüleme</td><td class="num">{{ cf.page_views }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  {% elif cloudflare.state == "failed" %}
+  <p class="flash flash-error" role="alert">Cloudflare'den veri alınamadı ({{ cf_errors.get(cloudflare.error, cloudflare.error) }}). Birkaç dakika sonra sayfayı yenileyin.</p>
+  {% else %}
+  <p class="flash" role="status">Cloudflare anahtarı tanımlı değil; ziyaretçi sayıları gösterilemiyor. Sunucuda <code>python3 scripts/set_env.py --cloudflare</code> ile girilir (yetki: Account Analytics: Read).</p>
+  {% endif %}
+</section>
+
 <div class="card-grid">
   <section class="table-wrap" aria-labelledby="per-day">
-    <h2 id="per-day">Günlük sayfa görüntüleme</h2>
+    <h2 id="per-day">Günlük ziyaret</h2>
+    <p class="muted">Cloudflare'in her gün kaydedilen sayıları · <a href="/admin/cloudflare">Geçmişin tamamını gör</a></p>
     <table>
-      <thead><tr><th>Gün</th><th class="num">Görüntüleme</th><th class="num">Ziyaret</th></tr></thead>
+      <thead><tr><th>Gün</th><th class="num">Ziyaret</th><th class="num">Sayfa görüntüleme</th></tr></thead>
       <tbody>
-        {% for row in summary.pages_per_day %}
-        <tr><td class="nowrap">{{ row.day.strftime("%d.%m.%Y") }}</td><td class="num">{{ row.views }}</td><td class="num">{{ row.visits }}</td></tr>
+        {% for row in kept.per_day | reverse %}
+        <tr><td class="nowrap">{{ row.day.strftime("%d.%m.%Y") }}</td><td class="num">{{ row.visits }}</td><td class="num">{{ row.page_views }}</td></tr>
         {% else %}
-        <tr><td colspan="3" class="empty">Henüz kayıt yok.</td></tr>
+        <tr><td colspan="3" class="empty">Henüz kayıtlı gün yok. Cloudflare anahtarı tanımlıysa ilk kayıt site açıldıktan birkaç dakika sonra yapılır.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -28,15 +55,27 @@
       {% for article in drafts.items %}<li><a href="/admin/articles/{{ article.slug }}/edit">{{ article.title }}</a></li>{% else %}<li class="muted">Taslak yok.</li>{% endfor %}
     </ul>
   </section>
-  {% for title, rows in [("En çok görüntülenen sayfalar", summary.top_pages), ("Tıklamalar", summary.top_clicks), ("Cihazlar", summary.devices), ("Kaynaklar", summary.sources)] %}
+  {% if cloudflare.state == "ok" %}
+  {% for title, rows, labels in [("En çok okunan sayfalar", cf.lists.pages, {}), ("Ülkeler", cf.lists.countries, {}), ("Kaynaklar", cf.lists.sources, {}), ("Cihazlar", cf.lists.devices, device_labels)] %}
   <section class="table-wrap">
     <h2>{{ title }}</h2>
     <table>
       <tbody>
-        {% for row in rows %}<tr><td>{{ row.name or "(doğrudan)" }}</td><td class="num">{{ row.count }}</td></tr>{% else %}<tr><td class="empty">Henüz kayıt yok.</td></tr>{% endfor %}
+        {% for row in rows %}<tr><td>{{ labels.get(row.name, row.name) or "(doğrudan)" }}</td><td class="num">{{ row.count }}</td></tr>{% else %}<tr><td class="empty">Henüz kayıt yok.</td></tr>{% endfor %}
       </tbody>
     </table>
   </section>
   {% endfor %}
+  {% endif %}
+  {#- Clicks stay the site's own count (spec 0002 CB-6 filters them). -#}
+  <section class="table-wrap" aria-labelledby="clicks-title">
+    <h2 id="clicks-title">Tıklamalar</h2>
+    <p class="muted">Kaynak: sitenin kendi tıklama sayacı.</p>
+    <table>
+      <tbody>
+        {% for row in summary.top_clicks %}<tr><td>{{ row.name }}</td><td class="num">{{ row.count }}</td></tr>{% else %}<tr><td class="empty">Henüz kayıt yok.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
 </div>
 {% endblock %}

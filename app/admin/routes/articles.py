@@ -13,6 +13,7 @@ their ids; if the save fails, the new uploads are discarded again.
 import math
 import uuid
 from dataclasses import dataclass, field, replace
+from datetime import timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
@@ -28,6 +29,7 @@ from app.core.errors import AppError, RuleViolationError, problem_response
 from app.core.pagination import PageRequest
 from app.service.articles import ARTICLE_STATUSES, DRAFT, ArticleInput, ArticleQuery
 from app.service.auth import Caller
+from app.service.cloudflare import HistoryRange
 from app.service.documents import MAX_BYTES as IMPORT_MAX_BYTES
 from app.service.files.service import AUDIO, DOCUMENT, IMAGE, AttachmentInput
 from app.service.registry import ServiceRegistry
@@ -147,8 +149,35 @@ class NewFiles:
 @router.get("/admin")
 def dashboard(request: Request, registry: Services, caller: CurrentCaller) -> Response:
     drafts = registry.articles.search(ArticleQuery(status=DRAFT), PageRequest(5, 0), False)
-    context = {"summary": registry.analytics.summary(DASHBOARD_DAYS), "drafts": drafts}
+    today = registry.cloudflare.today()
+    context = {
+        "days": DASHBOARD_DAYS,
+        "summary": registry.analytics.summary(DASHBOARD_DAYS),
+        "drafts": drafts,
+        # Spec 0002 CB-4: visits come from Cloudflare (live), the daily table from the kept days.
+        "cloudflare": registry.cloudflare.report(DASHBOARD_DAYS),
+        "kept": registry.cloudflare.history(
+            HistoryRange(today - timedelta(days=DASHBOARD_DAYS), today - timedelta(days=1))
+        ),
+    }
     return render(request, caller, "admin/dashboard.html", context)
+
+
+@router.get("/admin/cloudflare")
+def cloudflare_history(
+    request: Request,
+    registry: Services,
+    caller: CurrentCaller,
+    first: Annotated[str, Query(alias="bas", max_length=20)] = "",
+    last: Annotated[str, Query(alias="bit", max_length=20)] = "",
+) -> Response:
+    """Spec 0002 CB-5: the kept Cloudflare numbers of any date range."""
+    wanted = HistoryRange.resolve(first, last, registry.cloudflare.today())
+    context = {
+        "history": registry.cloudflare.history(wanted),
+        "configured": registry.cloudflare.configured,
+    }
+    return render(request, caller, "admin/cloudflare.html", context)
 
 
 # --- articles -------------------------------------------------------------------------------

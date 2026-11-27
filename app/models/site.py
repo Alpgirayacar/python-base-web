@@ -121,3 +121,36 @@ class SiteEventDaily(Entity):
     source: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH), default="")
     count: Mapped[int] = mapped_column(BigInteger, default=0)
     visits: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
+# Spec 0002: Cloudflare Web Analytics' daily numbers, kept for good (Cloudflare keeps ~184 days).
+CF_TOTAL = "total"
+CF_PAGES = "pages"
+CF_COUNTRIES = "countries"
+CF_SOURCES = "sources"
+CF_DEVICES = "devices"
+CF_LIST_KINDS = (CF_PAGES, CF_COUNTRIES, CF_SOURCES, CF_DEVICES)
+CF_KINDS = (CF_TOTAL, *CF_LIST_KINDS)
+CF_TOTAL_KEY = "*"
+CF_KEY_MAX_LENGTH = 300
+CF_ROWS_PER_KIND = 100
+
+
+class CloudflareDailyStat(Entity):
+    """One Cloudflare number of one day (spec 0002). Nothing identifies a visitor: Cloudflare only
+    gives totals. `kind` "total" has key "*"; the list kinds keep a day's top CF_ROWS_PER_KIND
+    pages, countries, referring hosts ("" = direct) or device types."""
+
+    __tablename__ = "cloudflare_daily_stats"
+    __table_args__ = (
+        CheckConstraint(one_of("kind", CF_KINDS), name="kind_valid"),
+        CheckConstraint("page_views >= 0 AND visits >= 0", name="counts_valid"),
+        UniqueConstraint("day", "kind", "key", name="uq_cloudflare_daily_stats_row"),
+    )
+
+    day: Mapped[date] = mapped_column(Date, index=True)
+    kind: Mapped[str] = mapped_column(String(CODE_MAX_LENGTH))
+    key: Mapped[str] = mapped_column(String(CF_KEY_MAX_LENGTH), default="")
+    page_views: Mapped[int] = mapped_column(BigInteger, default=0)
+    visits: Mapped[int] = mapped_column(BigInteger, default=0)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

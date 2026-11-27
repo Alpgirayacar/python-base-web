@@ -1,10 +1,16 @@
-"""Daily page-view and click totals (site_events_daily), without identifying anyone.
+"""Daily click totals (site_events_daily), without identifying anyone.
 
-Page views: a pure ASGI middleware counts every successful HTML GET of the public site (not the
-admin area, not static files or media, not bots) AFTER the response went out.
+Spec 0002: page views and visits come from Cloudflare Web Analytics; `PageViewMiddleware` below
+is not added in app/main.py (kept, with its tests, to turn it back on if ever wanted).
 
-Clicks: /e accepts a click name from CLICK_NAMES only (static/js/beacon.js sends it for elements
-with data-track="<name>"); anything else is ignored, so the table cannot be filled with junk.
+Clicks (spec 0002 CB-6): /e accepts a click name from CLICK_NAMES only (static/js/beacon.js sends
+it for elements with data-track="<name>"), and a click counts only when every check of
+`ClickFilter` passes: the name is on the allow-list, the request comes from a page of this site,
+it is not a bot, not a signed-in admin, not a private address, and the same browser did not send
+the same name within 2 seconds. Anything else is ignored, so the table cannot be filled with junk.
+
+Page views (off): a pure ASGI middleware counts every successful HTML GET of the public site (not
+the admin area, not static files or media, not bots) AFTER the response went out.
 
 Each count is written straight to AnalyticsService (one upsert). For a small site that is cheap
 and loses nothing on a restart; the API template's minute-long InsightsBuffer would add a
@@ -12,7 +18,13 @@ background thread and a flush on shutdown for no gain here. If traffic grows, pu
 `count_page` / `count_click` without touching the routes.
 """
 
+import hashlib
+import ipaddress
 import logging
+import threading
+import time
+from collections import OrderedDict
+from collections.abc import Callable
 from typing import Annotated
 from urllib.parse import urlsplit
 
@@ -22,6 +34,9 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.addresses import ClientAddress
+from app.core.cookies import SESSION_COOKIE
+from app.core.http import HttpToolkit
 from app.service.registry import ServiceContainer, ServiceRegistry
 from app.service.site import CLICK, PAGE
 from app.service.visitors import DailyVisitorSet, VisitorClassifier
@@ -37,7 +52,77 @@ NOT_COUNTED_PREFIXES = ("/admin/", "/static/", "/media/")
 NOT_COUNTED_PATHS = frozenset({"/admin", "/e", "/healthz", "/robots.txt", "/sitemap.xml"})
 MAX_NAME = 300
 
+CLICK_REPEAT_SECONDS = 2.0
+CLICK_FILTER_MAX_KEYS = 10_000
+
 router = APIRouter()
+
+
+class ClickFilter:
+    """Spec 0002 CB-6 (from bizesor spec 0026, which took it from ST's ClickCountFilter): which
+    clicks count. Memory only; the repeat check keeps a hash of address group + user agent + name,
+    never the address itself."""
+
+    def __init__(self, now: Callable[[], float] = time.monotonic) -> None:
+        self._now = now
+        self._lock = threading.Lock()
+        self._seen: OrderedDict[str, float] = OrderedDict()
+
+    @staticmethod
+    def same_origin(request: Request) -> bool:
+        """Sent by a page of this site: Sec-Fetch-Site says so, or (older browsers) Origin is
+        this host. A request with neither is not counted."""
+        fetch_site = request.headers.get("sec-fetch-site", "").strip().lower()
+        if fetch_site:
+            return fetch_site == "same-origin"
+        origin = urlsplit(request.headers.get("origin", "").strip())
+        host = request.headers.get("host", "").split(":", 1)[0].lower()
+        return origin.scheme in ("http", "https") and bool(host) and origin.hostname == host
+
+    @staticmethod
+    def private(ip: str) -> bool:
+        """Loopback, private networks (Docker) and link-local addresses never count."""
+        try:
+            parsed = ipaddress.ip_address(ip)
+        except ValueError:
+            return False
+        return parsed.is_private or parsed.is_loopback or parsed.is_link_local
+
+    @staticmethod
+    def signed_in(request: Request) -> bool:
+        kit: HttpToolkit = request.app.state.toolkit
+        return bool(kit.cookies.read(request, SESSION_COOKIE))
+
+    def repeat(self, client: str, name: str) -> bool:
+        """True when the same client sent the same name within CLICK_REPEAT_SECONDS; the first
+        one is remembered (a repeat does not stretch the window)."""
+        key = hashlib.sha256(f"{client}|{name}".encode()).hexdigest()
+        now = self._now()
+        with self._lock:
+            seen = self._seen.get(key)
+            if seen is not None and now - seen < CLICK_REPEAT_SECONDS:
+                return True
+            self._seen[key] = now
+            self._seen.move_to_end(key)
+            while self._seen:
+                oldest_key, oldest = next(iter(self._seen.items()))
+                if now - oldest < CLICK_REPEAT_SECONDS and len(self._seen) <= CLICK_FILTER_MAX_KEYS:
+                    break
+                del self._seen[oldest_key]
+            return False
+
+    def counts(self, request: Request, name: str, classifier: VisitorClassifier) -> bool:
+        user_agent = request.headers.get("user-agent", "")
+        address = ClientAddress.of(request)
+        if (
+            name not in CLICK_NAMES
+            or classifier.is_bot(user_agent)
+            or not self.same_origin(request)
+            or self.private(address.ip)
+            or self.signed_in(request)
+        ):
+            return False
+        return not self.repeat(f"{address.group}|{user_agent}", name)
 
 
 def _header(scope: Scope, name: bytes) -> str:
@@ -123,7 +208,8 @@ def click_beacon(
     n: Annotated[str, Form(max_length=MAX_NAME)] = "",
 ) -> Response:
     user_agent = request.headers.get("user-agent", "")
-    if n in CLICK_NAMES and not classifier.is_bot(user_agent):
+    click_filter: ClickFilter = request.app.state.click_filter
+    if click_filter.counts(request, n, classifier):
         registry.analytics.count(CLICK, n, device=classifier.device(user_agent))
     # Same answer either way: the beacon tells nothing about the allow-list.
     return Response(status_code=204)

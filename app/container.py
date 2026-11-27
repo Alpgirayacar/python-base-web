@@ -5,6 +5,7 @@ import logging
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.integrations.captcha import CaptchaVerifier, DisabledCaptcha, TurnstileVerifier
+from app.integrations.cloudflare import CachedCloudflare, CloudflareAnalyticsClient
 from app.integrations.google_oauth import GoogleOAuthClient
 from app.integrations.identity import GoogleIdTokenVerifier
 from app.integrations.storage import FileStorage
@@ -61,6 +62,20 @@ def build_oauth(settings: Settings) -> GoogleOAuthClient:
     return client
 
 
+def build_cloudflare(settings: Settings) -> CachedCloudflare | None:
+    token = settings.cloudflare_api_token
+    # An empty or blank CLOUDFLARE_API_TOKEN line is no token: the dashboard then says how to turn
+    # it on instead of showing Cloudflare refusing an empty key.
+    if token is None or not token.get_secret_value().strip() or not settings.cloudflare_account_id:
+        return None
+    client = CloudflareAnalyticsClient(
+        token.get_secret_value(),
+        settings.cloudflare_account_id,
+        settings.cloudflare_web_analytics_site_tag,
+    )
+    return CachedCloudflare(client)
+
+
 def build_container(settings: Settings, *, storage: FileStorage | None = None) -> ServiceContainer:
     clock = Clock()
     sanitizer = HtmlSanitizer(settings.storage_public_base_url)
@@ -83,5 +98,6 @@ def build_container(settings: Settings, *, storage: FileStorage | None = None) -
         slugs=SlugGenerator(),
         sanitizer=sanitizer,
         importer=DocumentImporter(sanitizer),
+        cloudflare=build_cloudflare(settings),
     )
     return ServiceContainer(deps)

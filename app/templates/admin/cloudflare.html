@@ -1,0 +1,101 @@
+{% extends "admin/base.html" %}
+{% block title %}Ziyaret geçmişi{% endblock %}
+{% block content %}
+{#- Spec 0002 CB-5: Cloudflare's numbers kept in the site's own database, any date range. -#}
+{%- set h = history %}
+{%- set months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"] %}
+{%- set device_labels = {"mobile": "Telefon", "tablet": "Tablet", "desktop": "Bilgisayar"} %}
+<div class="page-header">
+  <div>
+    <h1>Ziyaret geçmişi</h1>
+    <p class="muted"><strong>Kaynak: Cloudflare Web Analytics</strong> — günlük sayılar her 6 saatte bir sitenin kendi veritabanına kaydedilir ve kalıcıdır (Cloudflare kendisi yaklaşık 6 ay saklar).</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" href="/admin">Özete dön</a></div>
+</div>
+
+{% if not configured %}
+<p class="flash" role="status">Cloudflare anahtarı tanımlı değil; yeni günler kaydedilmiyor. Sunucuda <code>python3 scripts/set_env.py --cloudflare</code> ile girilir (yetki: Account Analytics: Read).</p>
+{% endif %}
+{% if h.range.notice == "invalid" %}
+<p class="flash flash-error" role="alert">Tarih aralığı geçersizdi; son 12 ay gösteriliyor.</p>
+{% elif h.range.notice == "too_long" %}
+<p class="flash flash-error" role="alert">Tarih aralığı en fazla 10 yıl olabilir; son 12 ay gösteriliyor.</p>
+{% endif %}
+
+<form class="toolbar" method="get" action="/admin/cloudflare">
+  <div>
+    <label for="bas">Başlangıç</label>
+    <input id="bas" name="bas" type="date" value="{{ h.range.first.isoformat() }}">
+  </div>
+  <div>
+    <label for="bit">Bitiş</label>
+    <input id="bit" name="bit" type="date" value="{{ h.range.last.isoformat() }}">
+  </div>
+  <button type="submit">Göster</button>
+</form>
+
+<section class="card" aria-labelledby="total-title">
+  <h2 id="total-title">Aralığın toplamı</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{ h.range.first.strftime("%d.%m.%Y") }} – {{ h.range.last.strftime("%d.%m.%Y") }}</th><th class="num">Sayı</th></tr></thead>
+      <tbody>
+        <tr><td>Ziyaret</td><td class="num">{{ h.visits }}</td></tr>
+        <tr><td>Sayfa görüntüleme</td><td class="num">{{ h.page_views }}</td></tr>
+        <tr><td>Kayıtlı gün</td><td class="num">{{ h.per_day | length }}</td></tr>
+        <tr><td>Kayıtlı olmayan gün</td><td class="num">{{ h.missing_days }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">
+    {%- if h.first_kept %}Kayıtlı ilk gün {{ h.first_kept.strftime("%d.%m.%Y") }}, son gün {{ h.last_kept.strftime("%d.%m.%Y") }}.{% if h.fetched_at %} Son kayıt: {{ local(h.fetched_at).strftime("%d.%m.%Y %H:%M") }}.{% endif %}
+    {%- else %}Henüz kayıtlı gün yok.{% endif %}
+  </p>
+</section>
+
+<div class="card-grid">
+  <section class="table-wrap" aria-labelledby="months-title">
+    <h2 id="months-title">Aylık</h2>
+    <table>
+      <thead><tr><th>Ay</th><th class="num">Ziyaret</th><th class="num">Sayfa görüntüleme</th></tr></thead>
+      <tbody>
+        {% for row in h.per_month | reverse %}
+        <tr><td class="nowrap">{{ months[row.month.month - 1] }} {{ row.month.year }}</td><td class="num">{{ row.visits }}</td><td class="num">{{ row.page_views }}</td></tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">Bu aralıkta kayıtlı gün yok.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if h.shows_days %}
+  <section class="table-wrap" aria-labelledby="days-title">
+    <h2 id="days-title">Günlük</h2>
+    <table>
+      <thead><tr><th>Gün</th><th class="num">Ziyaret</th><th class="num">Sayfa görüntüleme</th></tr></thead>
+      <tbody>
+        {% for row in h.per_day | reverse %}
+        <tr><td class="nowrap">{{ row.day.strftime("%d.%m.%Y") }}</td><td class="num">{{ row.visits }}</td><td class="num">{{ row.page_views }}</td></tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">Bu aralıkta kayıtlı gün yok.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% else %}
+  <p class="muted">Günlük tablo 93 güne kadar olan aralıklarda gösterilir.</p>
+  {% endif %}
+
+  {% for title, rows, labels in [("En çok okunan sayfalar", h.lists.pages, {}), ("Ülkeler", h.lists.countries, {}), ("Kaynaklar", h.lists.sources, {}), ("Cihazlar", h.lists.devices, device_labels)] %}
+  <section class="table-wrap">
+    <h2>{{ title }}</h2>
+    <table>
+      <tbody>
+        {% for row in rows %}<tr><td>{{ labels.get(row.name, row.name) or "(doğrudan)" }}</td><td class="num">{{ row.count }}</td></tr>{% else %}<tr><td class="empty">Henüz kayıt yok.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+</div>
+<p class="muted">Listeler her günün ilk 100 satırının toplamıdır; sayfa görüntülemeye göre sıralıdır.</p>
+{% endblock %}

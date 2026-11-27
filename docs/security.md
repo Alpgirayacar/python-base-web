@@ -69,7 +69,10 @@ kapatamaz/silemez.
   özniteliği/`javascript:` bağlantı kalmaz, görseller yalnızca kendi depomuzdan.
 - CSP: `default-src 'self'`, satır içi script/stil **yok**, `object-src 'none'`,
   `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'self'`; görsel/ses yalnızca kendi
-  kaynağımız ve `STORAGE_PUBLIC_BASE_URL`'in kaynağı; Turnstile kaynağı yalnızca site anahtarı varsa.
+  kaynağımız ve `STORAGE_PUBLIC_BASE_URL`'in kaynağı; Turnstile kaynağı yalnızca site anahtarı varsa;
+  Cloudflare Web Analytics betiği (`static.cloudflareinsights.com`) ve rapor adresi
+  (`cloudflareinsights.com`) yalnızca `CLOUDFLARE_WEB_ANALYTICS_BEACON=true` iken ve yalnızca herkese
+  açık sayfalarda, panelde asla (spec 0002). Betiği Cloudflare kendisi ekler; betik çerez kullanmaz.
   Yönetim panelinin görünümü de buna uyar: stil `admin.css`, dar ekran menüsü `admin.js`, simgeler
   şablon içi SVG; hiçbir sayfada `style=`, `<style>`, `<script>` gövdesi ya da `on…=` yoktur
   (`tests/integration/test_admin_panel.py`).
@@ -97,7 +100,11 @@ kapatamaz/silemez.
 
 İstatistik ziyaretçiyi tanımlamaz: IP, çerez ya da user agent saklanmaz. Ziyaretçi =
 HMAC(VIEW_SALT, gün | IP | UA); her gün değişir. Yalnızca günlük toplamlar (`site_events_daily`) ve
-yazı başına 24 saatlik tekilleştirme (`article_views`) tutulur. İşlem kaydı gövde ve IP içermez.
+yazı başına 24 saatlik tekilleştirme (`article_views`) tutulur. Cloudflare'den gelen sayılar
+(`cloudflare_daily_stats`, spec 0002) yalnızca toplamdır; Cloudflare API token'ı yalnızca sunucuda
+durur, isteğin Authorization başlığına girer, loga ve sayfaya çıkmaz. Tıklamalardaki 2 saniyelik
+tekrar süzgeci bellekte adres grubu + UA + adın sha256 özetini tutar, adresin kendisini değil. İşlem
+kaydı gövde ve IP içermez.
 
 ## Bağımlılıklar
 

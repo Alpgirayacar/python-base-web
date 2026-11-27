@@ -73,6 +73,18 @@ class Settings(BaseSettings):
     # Messages per minute per client address on the contact form.
     contact_rate_limit_per_minute: int = Field(default=5, ge=1, le=1000)
 
+    # --- visitor numbers: Cloudflare Web Analytics (spec 0002) ---
+    # The site does not count visits itself; the admin dashboard and the kept daily history ask
+    # Cloudflare (token: Account Analytics Read). All three or nothing; without them the dashboard
+    # says how to turn it on and the history task does not run.
+    cloudflare_api_token: SecretStr | None = None
+    cloudflare_account_id: str = ""
+    cloudflare_web_analytics_site_tag: str = ""
+    # Cloudflare's "automatic setup" puts the Web Analytics beacon into every page it proxies; true
+    # lets that one script (and its reports) through the CSP of the public pages. False: the CSP
+    # blocks it and Cloudflare counts nothing.
+    cloudflare_web_analytics_beacon: bool = False
+
     @model_validator(mode="after")
     def _check(self) -> Settings:
         for name in ("session_secret", "view_salt"):

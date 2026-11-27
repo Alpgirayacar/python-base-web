@@ -2,8 +2,10 @@
 
 The pages carry no inline script or style, so the CSP allows scripts and styles from this origin
 only. Images and audio may also come from the file store's origin (STORAGE_PUBLIC_BASE_URL); the
-Turnstile widget's origin is added only when a site key is configured. HSTS is set by the
-TLS-terminating Nginx, not here: this app also serves plain HTTP locally.
+Turnstile widget's origin is added only when a site key is configured, and Cloudflare Web
+Analytics' beacon (script and report origins, the script Cloudflare itself puts into the pages)
+only when CLOUDFLARE_WEB_ANALYTICS_BEACON is on (spec 0002), on the public pages only. HSTS is
+set by the TLS-terminating Nginx, not here: this app also serves plain HTTP locally.
 
 The admin area additionally gets `X-Robots-Tag: noindex` and `Cache-Control: no-store`: its pages
 show drafts and personal data and must never sit in a shared or browser cache.
@@ -16,6 +18,9 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 ADMIN_PREFIX = "/admin"
 TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
+# Spec 0002: Cloudflare Web Analytics' beacon script, and where it reports page loads.
+BEACON_SCRIPT_ORIGIN = "https://static.cloudflareinsights.com"
+BEACON_REPORT_ORIGIN = "https://cloudflareinsights.com"
 NONE = "'none'"
 
 BASE_HEADERS: tuple[tuple[str, str], ...] = (
@@ -43,18 +48,23 @@ def origin_of(url: str) -> str | None:
 class SecurityHeaderPolicy:
     media_origin: str | None = None
     turnstile: bool = False
+    web_analytics: bool = False
 
     def content_security_policy(self, path: str) -> str:
         media = f" {self.media_origin}" if self.media_origin else ""
-        captcha = f" {TURNSTILE_ORIGIN}" if self.turnstile and not self.is_admin(path) else ""
+        public = not self.is_admin(path)
+        captcha = f" {TURNSTILE_ORIGIN}" if self.turnstile and public else ""
+        beacon = self.web_analytics and public
+        scripts = captcha + (f" {BEACON_SCRIPT_ORIGIN}" if beacon else "")
+        reports = captcha + (f" {BEACON_REPORT_ORIGIN}" if beacon else "")
         directives = [
             "default-src 'self'",
-            f"script-src 'self'{captcha}",
+            f"script-src 'self'{scripts}",
             "style-src 'self'",
             f"img-src 'self' data:{media}",
             f"media-src 'self'{media}",
             "font-src 'self'",
-            f"connect-src 'self'{captcha}",
+            f"connect-src 'self'{reports}",
             f"frame-src {captcha.strip() or NONE}",
             "object-src 'none'",
             "base-uri 'none'",

@@ -33,8 +33,9 @@ def test_migrations_reach_head_without_drift(database_url: str, engine: Engine) 
                 text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
             )
         }
-    assert version == "0002"
+    assert version == "0003"
     assert "refresh_tokens" not in tables and "auth_sessions" in tables
+    assert "cloudflare_daily_stats" in tables  # spec 0002
 
 
 def test_listed_google_address_signs_in_and_gets_a_session(site: Site, engine: Engine) -> None:

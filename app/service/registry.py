@@ -14,6 +14,7 @@ from functools import cached_property
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.integrations.captcha import CaptchaVerifier
+from app.integrations.cloudflare import CachedCloudflare
 from app.integrations.google_oauth import OAuthClient
 from app.integrations.identity import IdentityVerifier
 from app.integrations.storage import FileStorage
@@ -21,6 +22,7 @@ from app.repositories.base import Database
 from app.repositories.unit_of_work import UnitOfWork
 from app.service.articles import ArticleService
 from app.service.auth import AuthService
+from app.service.cloudflare import CloudflareHistorySync, CloudflareStatsService
 from app.service.documents import DocumentImporter
 from app.service.files.service import FileService
 from app.service.files.validators import ValidatorRegistry
@@ -49,6 +51,8 @@ class Dependencies:
     slugs: SlugGenerator
     sanitizer: HtmlSanitizer
     importer: DocumentImporter
+    # Spec 0002: None when the Cloudflare settings are missing (the panel says how to turn it on).
+    cloudflare: CachedCloudflare | None = None
 
 
 class ServiceRegistry:
@@ -110,6 +114,14 @@ class ServiceRegistry:
     @cached_property
     def analytics(self) -> AnalyticsService:
         return AnalyticsService(self.uow, self._deps.clock)
+
+    @cached_property
+    def cloudflare(self) -> CloudflareStatsService:
+        return CloudflareStatsService(self._deps.cloudflare, self._deps.clock, self.uow)
+
+    @cached_property
+    def cloudflare_history(self) -> CloudflareHistorySync:
+        return CloudflareHistorySync(self.uow, self._deps.cloudflare, self._deps.clock)
 
     @cached_property
     def audit(self) -> AuditService:

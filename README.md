@@ -97,7 +97,7 @@ uv run uvicorn app.main:create_app --factory --reload     # http://127.0.0.1:800
 ```
 app/main.py        uygulama fabrikası (middleware, hata sayfaları, router'lar)
 app/container.py   composition root (somut sınıflar ayarlardan seçilir)
-app/web/           herkese açık sayfalar, iletişim formu, sayım (beacon, sayfa görüntüleme)
+app/web/           herkese açık sayfalar, iletişim formu, tıklama sayımı (ziyaretler: Cloudflare)
 app/admin/         /admin: Google girişi, oturumlar, yetki tablosu, içerik yönetimi
 app/service/       iş kuralları (tek iş kuralı yeri)
 app/repositories/  veritabanı erişimi + UnitOfWork

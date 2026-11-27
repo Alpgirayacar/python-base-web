@@ -39,6 +39,12 @@ x-app-env: &app-env
   TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
   TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
   ARTICLE_PATH_PREFIX: ${ARTICLE_PATH_PREFIX:-/articles}
+  # Spec 0002: visits come from Cloudflare Web Analytics (admin dashboard + kept daily history).
+  CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+  CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+  CLOUDFLARE_WEB_ANALYTICS_SITE_TAG: ${CLOUDFLARE_WEB_ANALYTICS_SITE_TAG:-}
+  # Let Cloudflare's own Web Analytics beacon through the CSP of the public pages.
+  CLOUDFLARE_WEB_ANALYTICS_BEACON: ${CLOUDFLARE_WEB_ANALYTICS_BEACON:-false}
 
 services:
   migrate:
