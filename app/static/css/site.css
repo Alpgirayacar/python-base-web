@@ -63,13 +63,13 @@ p { margin: 0 0 1em; }
 
 /* --- header ------------------------------------------------------------------------------ */
 .site-header { background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
-.header-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 72px; }
+.header-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 84px; }
 .header-left, .header-right { display: flex; align-items: center; gap: 18px; }
 .header-right { justify-content: flex-end; }
 .brand { font-family: var(--serif); font-size: clamp(20px, 2.4vw, 28px); letter-spacing: .22em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
 .brand:hover { color: var(--ink); }
 .logo { display: block; line-height: 0; }
-.logo img { height: 56px; width: auto; }
+.logo img { height: 68px; width: auto; }
 .icon-link { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
 .icon { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; }
 .menu-toggle { display: none; min-height: 40px; padding: 0 4px; background: transparent; border: 0; color: var(--ink); }
@@ -223,7 +223,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
 }
 @media (max-width: 860px) {
   .header-row { min-height: 60px; }
-  .logo img { height: 40px; }
+  .logo img { height: 48px; }
   .menu-toggle { display: inline-flex; }
   .header-right .label { display: none; }
   .main-nav { display: none; border-top: 1px solid var(--line); }
@@ -245,8 +245,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
   .inline-select select { min-width: 0; }
 }
 @media (max-width: 420px) {
-  .brand { letter-spacing: .14em; font-size: 18px; }
-  .logo { display: none; }
+  .brand { letter-spacing: .1em; font-size: 16px; }
+  .header-left { gap: 8px; }
+  .logo img { height: 40px; }
   .product-title .work { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -82,14 +82,30 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8095/admin/login  # 20
 docker compose -f docker-compose.prod.yaml logs --tail 30 app
 ```
 
-## 5 · Nginx
+## 5 · Nginx (Cloudflare önde)
+
+Site Cloudflare arkasındadır (sunucudaki bizesor gibi): `site.conf` yalnızca Cloudflare'den gelen
+istekleri kabul eder, ziyaretçinin adresini `CF-Connecting-IP`'den alır. Sertifika ilk kez alınırken
+Cloudflare'deki A kayıtları **DNS only** (gri bulut) olmalıdır.
+
+İlk kurulum (sertifika yokken `site.conf` `nginx -t`'den geçmez, önce geçici http bloğu):
 
 ```bash
-sudo cp deploy/nginx/site.conf /etc/nginx/sites-available/atakerarthouse.com    # alan adını ve yolları düzeltin
-sudo ln -s /etc/nginx/sites-available/atakerarthouse.com /etc/nginx/sites-enabled/
-sudo certbot --nginx -d atakerarthouse.com -d www.atakerarthouse.com            # ilk kez
-sudo nginx -t && sudo nginx -s reload
+cd /opt/atakerarthouse || exit
+sudo cp deploy/nginx/bootstrap-http.conf /etc/nginx/sites-available/atakerarthouse
+sudo ln -s /etc/nginx/sites-available/atakerarthouse /etc/nginx/sites-enabled/atakerarthouse
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot certonly --nginx -d atakerarthouse.com -d www.atakerarthouse.com
+sudo cp deploy/nginx/site.conf /etc/nginx/sites-available/atakerarthouse
+sudo nginx -t && sudo systemctl reload nginx
 ```
+
+Hemen ardından Cloudflare → DNS → iki A kaydını **Proxied** (turuncu bulut) yapın ve SSL/TLS
+modunu **Full (strict)** seçin. Proxy açılmadan site dışarıdan açılmaz (`444`).
+
+Sonraki güncellemelerde yalnızca: `sudo cp deploy/nginx/site.conf /etc/nginx/sites-available/atakerarthouse`
+ve `sudo nginx -t && sudo systemctl reload nginx`. Sertifika yenilemesi certbot'un zamanlayıcısıyla
+kendiliğinden olur (port 80 bloğu her şeyi https'e yönlendirir; certbot yenilemede kendi yolunu ekler).
 
 Kontrol:
 
