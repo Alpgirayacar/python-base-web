@@ -3,6 +3,7 @@ from datetime import datetime
 
 from sqlalchemy import delete, exists, or_, select
 
+from app.models.catalog import Product
 from app.models.content import Article, Author
 from app.models.files import FileAttachment, StoredFile
 from app.repositories.base import SqlRepository
@@ -23,6 +24,7 @@ class StoredFileRepository(SqlRepository[StoredFile]):
             exists().where(Article.cover_file_id == StoredFile.id),
             exists().where(Article.audio_file_id == StoredFile.id),
             exists().where(Author.avatar_file_id == StoredFile.id),
+            exists().where(Product.cover_file_id == StoredFile.id),
             exists().where(FileAttachment.file_id == StoredFile.id),
         ]
 

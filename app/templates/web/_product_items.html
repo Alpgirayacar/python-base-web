@@ -1,0 +1,17 @@
+{#- Spec 0003 placeholder: a grid of product cards. Needs `products`, `currency`, `file_url`. -#}
+{% if products %}
+<ul class="product-grid">
+  {% for product in products %}
+  <li>
+    <a href="{{ product_prefix }}/{{ product.slug }}">
+      {% if product.cover %}<img src="{{ file_url(product.cover) }}" alt="" loading="lazy">{% endif %}
+      <span>{{ product.name }}</span>
+    </a>
+    <span>{{ ("%.2f" | format(product.price)) ~ " " ~ currency if product.price is not none else "Price on request" }}</span>
+    {% if product.stock_status == "out_of_stock" %}<span>Out of stock</span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No products yet.</p>
+{% endif %}

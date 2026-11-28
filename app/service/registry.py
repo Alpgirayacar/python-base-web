@@ -22,6 +22,7 @@ from app.repositories.base import Database
 from app.repositories.unit_of_work import UnitOfWork
 from app.service.articles import ArticleService
 from app.service.auth import AuthService
+from app.service.catalog import PRODUCT_PATH_PREFIX, ProductService
 from app.service.cloudflare import CloudflareHistorySync, CloudflareStatsService
 from app.service.documents import DocumentImporter
 from app.service.files.service import FileService
@@ -97,6 +98,13 @@ class ServiceRegistry:
         d = self._deps
         return ArticleService(
             self.uow, self.files, d.slugs, d.sanitizer, d.clock, d.settings.article_path_prefix
+        )
+
+    @cached_property
+    def products(self) -> ProductService:
+        d = self._deps
+        return ProductService(
+            self.uow, self.files, d.slugs, d.sanitizer, d.clock, PRODUCT_PATH_PREFIX
         )
 
     @cached_property

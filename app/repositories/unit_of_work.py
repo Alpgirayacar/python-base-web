@@ -8,6 +8,7 @@ from types import TracebackType
 from typing import Self
 
 from app.repositories.base import Database
+from app.repositories.catalog import ProductRepository
 from app.repositories.content import (
     ArticleRepository,
     ArticleViewRepository,
@@ -43,6 +44,7 @@ class UnitOfWork:
         self.authors = AuthorRepository(self.session)
         self.articles = ArticleRepository(self.session)
         self.article_views = ArticleViewRepository(self.session)
+        self.products = ProductRepository(self.session)
         self.contact_messages = ContactMessageRepository(self.session)
         self.settings = SiteSettingRepository(self.session)
         self.redirects = RedirectRepository(self.session)

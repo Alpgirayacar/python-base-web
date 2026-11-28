@@ -10,6 +10,10 @@
   <button type="submit">Ara</button>
 </form>
 {% if q %}
+  {% if products %}
+  <h2>Products ({{ product_total }})</h2>
+  {% include "web/_product_items.html" %}
+  {% endif %}
   {% include "web/_article_items.html" %}
   {{ pager(page, pages, "/search", "&q=" ~ (q | urlencode)) }}
 {% endif %}

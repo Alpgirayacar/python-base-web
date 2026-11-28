@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.pagination import Page, PageRequest
 from app.models.base import STATUS_PUBLISHED
+from app.models.catalog import Product
 from app.models.content import (
     Article,
     ArticleAuthor,
@@ -62,8 +63,29 @@ class CategoryRepository(SluggedRepository[Category]):
         return self.exists(parent_id=category_id)
 
     def is_used(self, category_id: int) -> bool:
-        query = select(exists().where(Article.category_id == category_id))
+        """Used by an article or (spec 0003) a product."""
+        query = select(
+            exists().where(Article.category_id == category_id)
+            | exists().where(Product.category_id == category_id)
+        )
         return bool(self.session.scalar(query))
+
+    def subtree_ids(self, category_id: int) -> list[int]:
+        """The category and every category below it (stops on a loop)."""
+        rows = self.session.execute(select(Category.id, Category.parent_id)).all()
+        children: dict[int, list[int]] = {}
+        for row_id, parent_id in rows:
+            if parent_id is not None:
+                children.setdefault(parent_id, []).append(row_id)
+        found: list[int] = []
+        pending = [category_id]
+        while pending:
+            current = pending.pop()
+            if current in found:
+                continue
+            found.append(current)
+            pending.extend(children.get(current, []))
+        return found
 
     def ancestors_of(self, category_id: int) -> list[int]:
         """Ids from the parent up to the root (stops on a loop)."""

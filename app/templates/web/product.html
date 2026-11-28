@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{#- Spec 0003 placeholder; the real design comes with the owner's frontend steps. -#}
+{% set stock_labels = {"in_stock": "In stock", "out_of_stock": "Out of stock", "on_request": "Availability on request"} %}
+{% block title %}{{ product.seo_title or product.name }} · {{ app_name }}{% endblock %}
+{% block meta %}<meta name="description" content="{{ product.seo_description or product.summary }}">{% endblock %}
+{% block content %}
+<article>
+  <p><a href="{{ product_prefix }}">Products</a>{% if product.category %} / <a href="{{ product_prefix }}?category={{ product.category.slug }}">{{ product.category.name }}</a>{% endif %}</p>
+  <h1>{{ product.name }}</h1>
+  {% if product.cover %}<img src="{{ file_url(product.cover) }}" alt="{{ product.name }}">{% endif %}
+  {% for link in gallery %}<img src="{{ file_url(link.file) }}" alt="{{ link.title }}" loading="lazy">{% endfor %}
+  <p>{{ ("%.2f" | format(product.price)) ~ " " ~ currency if product.price is not none else "Price on request" }}</p>
+  <p>{{ stock_labels[product.stock_status] }}</p>
+  {% if product.sku %}<p>SKU: {{ product.sku }}</p>{% endif %}
+  {% if product.summary %}<p>{{ product.summary }}</p>{% endif %}
+  <p><a href="{{ contact_url }}" data-track="product-contact">Contact us about this product</a></p>
+  <div>{{ product.description_html | safe }}</div>
+</article>
+{% if related %}
+<section aria-labelledby="related">
+  <h2 id="related">Related products</h2>
+  {% with products = related %}{% include "web/_product_items.html" %}{% endwith %}
+</section>
+{% endif %}
+{% endblock %}

@@ -275,7 +275,7 @@ def _editor(
         "values": values,
         "slug": slug,
         "statuses": ARTICLE_STATUSES,
-        "categories": _category_options(registry),
+        "categories": category_options(registry),
         "tags": registry.tags.list_all(),
         "authors": registry.authors.list_all(),
         "limits": {
@@ -288,7 +288,7 @@ def _editor(
     return render(request, caller, "admin/articles/form.html", context, status_code=status_code)
 
 
-def _category_options(registry: ServiceRegistry) -> list[tuple[str, str, int]]:
+def category_options(registry: ServiceRegistry) -> list[tuple[str, str, int]]:
     """(slug, name, depth) in tree order."""
     rows = registry.categories.list_all()
     children: dict[int | None, list[Any]] = {}

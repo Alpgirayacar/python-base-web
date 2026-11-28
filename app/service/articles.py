@@ -29,10 +29,10 @@ from app.models.files import (
     ROLE_DOCUMENT,
     FileAttachment,
 )
-from app.models.site import Redirect
 from app.repositories.content import ArticleFilter, ArticleSort
 from app.repositories.unit_of_work import UnitOfWork
 from app.service.files.service import AttachmentInput, FileService
+from app.service.site import move_address
 from app.service.text import HtmlSanitizer, SlugGenerator, summarize
 
 VIEW_WINDOW = timedelta(hours=24)
@@ -249,18 +249,9 @@ class ArticleService:
         return self._slugs.unique(title, lambda s: repository.slug_taken(s, article_id), "article")
 
     def _redirect(self, old_slug: str, new_slug: str) -> None:
-        old_path = f"{self._path_prefix}/{old_slug}"
-        new_path = f"{self._path_prefix}/{new_slug}"
-        redirects = self._uow.redirects
-        stale = redirects.by_source(new_path)
-        if stale is not None:  # the article moves back to an address it had before
-            redirects.delete(stale)
-        redirects.retarget(old_path, new_path)
-        existing = redirects.by_source(old_path)
-        if existing is None:
-            redirects.add(Redirect(source_path=old_path, target_path=new_path))
-        else:
-            existing.target_path = new_path
+        move_address(
+            self._uow, f"{self._path_prefix}/{old_slug}", f"{self._path_prefix}/{new_slug}"
+        )
 
     @staticmethod
     def _get_named(repository: Any, entity: str, slug: str) -> Any:

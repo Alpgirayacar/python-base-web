@@ -1,6 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>{{ app_name }}</h1>
+{#- Spec 0003 placeholder: the shop window. -#}
+{% if featured_products %}
+<section aria-labelledby="featured">
+  <h2 id="featured">Featured products</h2>
+  {% with products = featured_products %}{% include "web/_product_items.html" %}{% endwith %}
+</section>
+{% endif %}
+<section aria-labelledby="new-products">
+  <h2 id="new-products">New products</h2>
+  {% with products = new_products %}{% include "web/_product_items.html" %}{% endwith %}
+  <p><a href="{{ product_prefix }}">All products</a></p>
+</section>
 <section aria-labelledby="latest">
   <h2 id="latest">Son yazılar</h2>
   {% include "web/_article_items.html" %}

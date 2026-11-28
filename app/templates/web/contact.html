@@ -12,6 +12,10 @@
 {% if error %}<p role="alert">{{ message(error) }}</p>{% endif %}
 <form method="post" action="/contact">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if product %}
+  <input type="hidden" name="product" value="{{ product.slug }}">
+  <p>About: <a href="{{ product_prefix }}/{{ product.slug }}">{{ product.name }}</a></p>
+  {% endif %}
   <p>
     <label for="name">Adınız</label>
     <input id="name" name="name" required maxlength="200" value="{{ values.name }}" autocomplete="name">

@@ -1,0 +1,157 @@
+{% extends "admin/base.html" %}
+{% set heading = "Ürünü düzenle" if slug else "Yeni ürün" %}
+{% set stock_labels = {"in_stock": "Stokta", "out_of_stock": "Tükendi", "on_request": "Stok için sorunuz"} %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a class="back-link" href="/admin/products">Ürünler</a>
+    <h1>{{ heading }}</h1>
+  </div>
+  {% if slug and values.status == "published" %}<div class="page-actions"><a class="btn btn-secondary" href="{{ product_prefix }}/{{ slug }}">Sitede gör</a></div>{% endif %}
+</div>
+
+<form method="post" action="{{ '/admin/products/' ~ slug if slug else '/admin/products' }}" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <fieldset>
+    <legend>Ürün</legend>
+    <div class="field">
+      <label for="name">Ad</label>
+      <input id="name" name="name" required maxlength="300" value="{{ values.name }}">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="slug">Kısa ad (slug)</label>
+        <input id="slug" name="slug" maxlength="200" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{{ values.slug }}">
+        <small>Boş bırakılırsa addan üretilir. Yayındaki ürünün kısa adı değişirse eski adres yeni adrese yönlenir.</small>
+      </div>
+      <div class="field">
+        <label for="sku">Stok kodu (SKU)</label>
+        <input id="sku" name="sku" maxlength="64" value="{{ values.sku }}">
+        <small>İsteğe bağlı; verilirse benzersizdir.</small>
+      </div>
+    </div>
+    <div class="field">
+      <label for="summary">Kısa açıklama</label>
+      <textarea id="summary" name="summary" maxlength="500" rows="2">{{ values.summary }}</textarea>
+      <small>Boş bırakılırsa açıklamanın başından üretilir.</small>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="price">Fiyat ({{ currency }})</label>
+        <input id="price" name="price" inputmode="decimal" maxlength="30" value="{{ values.price }}">
+        <small>Boş bırakılırsa sitede "fiyat sorunuz" görünür.</small>
+      </div>
+      <div class="field">
+        <label for="stock_status">Stok</label>
+        <select id="stock_status" name="stock_status">
+          {% for value in stock_statuses %}<option value="{{ value }}" {% if value == values.stock_status %}selected{% endif %}>{{ stock_labels[value] }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="status">Durum</label>
+        <select id="status" name="status">
+          {% for value in statuses %}<option value="{{ value }}" {% if value == values.status %}selected{% endif %}>{{ {"draft": "Taslak", "published": "Yayında"}[value] }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="category">Kategori</label>
+        <select id="category" name="category">
+          <option value="">(yok)</option>
+          {% for value, name, depth in categories %}
+          <option value="{{ value }}" {% if value == values.category %}selected{% endif %}>{{ "— " * depth }}{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" name="is_featured" value="1" {% if values.is_featured %}checked{% endif %}> Ana sayfada öne çıkar</label>
+  </fieldset>
+
+  <fieldset>
+    <legend><label for="description_html">Açıklama</label></legend>
+    <span class="editor-bar" role="toolbar" aria-label="Metin biçimi" data-editor-bar="#description_html" data-msg-link="Bağlantı adresi (https://…):">
+      <button type="button" data-block="p">Paragraf</button>
+      <button type="button" data-block="h2">Başlık</button>
+      <button type="button" data-block="h3">Alt başlık</button>
+      <button type="button" data-inline="strong"><strong>K</strong></button>
+      <button type="button" data-inline="em"><em>İ</em></button>
+      <button type="button" data-block="list">Liste</button>
+      <button type="button" data-link>Bağlantı</button>
+    </span>
+    <textarea id="description_html" name="description_html" class="code" rows="14" spellcheck="true">{{ values.description_html }}</textarea>
+    <small>Metin HTML olarak saklanır ve kaydederken izin verilen etiketler dışındaki her şey temizlenir.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Arama motorları</legend>
+    <div class="field">
+      <label for="seo_title">SEO başlığı</label>
+      <input id="seo_title" name="seo_title" maxlength="70" value="{{ values.seo_title }}">
+    </div>
+    <div class="field">
+      <label for="seo_description">SEO açıklaması</label>
+      <textarea id="seo_description" name="seo_description" maxlength="160" rows="2">{{ values.seo_description }}</textarea>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Kapak görseli</legend>
+    {% if values.cover_url %}
+    <div class="preview">
+      <img src="{{ values.cover_url }}" alt="Mevcut kapak" height="120">
+      <label class="check"><input type="checkbox" name="cover_remove" value="1"> Kapağı kaldır</label>
+    </div>
+    {% endif %}
+    <label for="cover_file">Yeni kapak (JPEG, PNG, WebP; en fazla {{ limits.image }} MB)</label>
+    <input id="cover_file" name="cover_file" type="file" accept="image/jpeg,image/png,image/webp">
+    <small>Yeni bir görsel seçerseniz eskisinin yerini alır ve eskisi silinir.</small>
+  </fieldset>
+
+  <fieldset>
+    <legend>Galeri</legend>
+    {% for row in values.gallery %}
+    <div class="row-form field">
+      <input type="hidden" name="gallery_id" value="{{ row.id }}">
+      {% if row.url %}<img src="{{ row.url }}" alt="" height="64">{% endif %}
+      <div>
+        <label for="gallery-order-{{ loop.index }}">Sıra</label>
+        <input id="gallery-order-{{ loop.index }}" name="gallery_order:{{ row.id }}" type="number" min="1" max="99" value="{{ row.position or loop.index }}">
+      </div>
+      <div>
+        <label for="gallery-title-{{ loop.index }}">Açıklama (alt metin)</label>
+        <input id="gallery-title-{{ loop.index }}" name="gallery_title" maxlength="150" value="{{ row.title }}">
+      </div>
+      <label class="check"><input type="checkbox" name="gallery_remove" value="{{ row.id }}"> Kaldır</label>
+    </div>
+    {% endfor %}
+    {% for index in range(new_slots) %}
+    <div class="field-row">
+      <div class="field">
+        <label for="new-gallery-file-{{ index }}">Yeni görsel</label>
+        <input id="new-gallery-file-{{ index }}" name="new_gallery_file" type="file" accept="image/jpeg,image/png,image/webp">
+      </div>
+      <div class="field">
+        <label for="new-gallery-title-{{ index }}">Açıklama (alt metin)</label>
+        <input id="new-gallery-title-{{ index }}" name="new_gallery_title" maxlength="150">
+      </div>
+    </div>
+    {% endfor %}
+    <small>Yeni görseller mevcutların sonuna eklenir. Kaldırılan görsel silinir.</small>
+  </fieldset>
+
+  <div class="form-actions"><button type="submit">Kaydet</button></div>
+</form>
+
+{% if slug %}
+<p><a href="/admin/messages?product={{ slug }}">Bu ürünle ilgili mesajlar</a></p>
+<form class="card card-danger form-actions" method="post" action="/admin/products/{{ slug }}/delete">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="btn-danger">Ürünü sil</button>
+  <small>Yalnızca taslaklar silinebilir.</small>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/js/editor.js" defer></script>{% endblock %}

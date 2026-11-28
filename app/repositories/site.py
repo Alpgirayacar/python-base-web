@@ -20,10 +20,14 @@ from app.repositories.base import SqlRepository
 class ContactMessageRepository(SqlRepository[ContactMessage]):
     model = ContactMessage
 
-    def search(self, status: str | None, page: PageRequest) -> Page[ContactMessage]:
+    def search(
+        self, status: str | None, page: PageRequest, product_id: int | None = None
+    ) -> Page[ContactMessage]:
         query = select(ContactMessage)
         if status is not None:
             query = query.where(ContactMessage.status == status)
+        if product_id is not None:
+            query = query.where(ContactMessage.product_id == product_id)
         return self.paginate(query.order_by(ContactMessage.created_at.desc()), page)
 
     def count_from_since(self, email: str, since: datetime) -> int:

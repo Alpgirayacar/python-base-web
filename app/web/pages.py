@@ -17,13 +17,16 @@ from app.core.http import toolkit
 from app.core.pagination import PageRequest
 from app.core.templating import client_ip
 from app.service.articles import ArticleQuery
+from app.service.catalog import PRODUCT_PATH_PREFIX, ProductQuery
 from app.service.registry import ServiceRegistry
 from app.service.site import ContactInput
 from app.service.visitors import VisitorClassifier
+from app.web.catalog import product_page
 from app.web.deps import services, visitors
 
 PER_PAGE = 10
 HOME_COUNT = 5
+HOME_PRODUCTS = 8
 SITEMAP_PAGES = 50
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
 
@@ -62,10 +65,21 @@ def build_router(article_prefix: str) -> APIRouter:
         latest = registry.articles.search(
             ArticleQuery(), PageRequest(HOME_COUNT, 0), published_only=True
         )
+        featured = product_page(registry, ProductQuery(featured_only=True), 1, HOME_PRODUCTS)
+        newest = product_page(registry, ProductQuery(), 1, HOME_PRODUCTS)
+        categories = registry.categories.list_all()
         return toolkit(request).renderer.render(
             request,
             "web/home.html",
-            {"articles": latest.items, "file_url": registry.files.url},
+            {
+                "articles": latest.items,
+                "file_url": registry.files.url,
+                # Spec 0003: the shop window.
+                "featured_products": featured["products"],
+                "new_products": newest["products"],
+                "top_categories": [c for c in categories if c.parent_id is None],
+                "currency": newest["currency"],
+            },
         )
 
     @router.get(prefix)
@@ -119,22 +133,46 @@ def build_router(article_prefix: str) -> APIRouter:
         q: Annotated[str, Query(max_length=100)] = "",
         page: PageNumber = 1,
     ) -> Response:
-        context: dict[str, Any] = {"q": q.strip(), "articles": [], "page": 1, "pages": 1}
+        context: dict[str, Any] = {
+            "q": q.strip(),
+            "articles": [],
+            "products": [],
+            "product_total": 0,
+            "page": 1,
+            "pages": 1,
+        }
         if context["q"]:
             context.update(_paged(registry, ArticleQuery(search=context["q"]), page))
+            # Spec 0003: the first page of matching products (name or SKU) is shown above.
+            found = product_page(registry, ProductQuery(search=context["q"]), 1)
+            context.update(
+                products=found["products"],
+                product_total=found["total"],
+                currency=found["currency"],
+            )
         return toolkit(request).renderer.render(request, "web/search.html", context)
 
     @router.get("/contact")
-    def contact_form(request: Request, sent: bool = False) -> Response:
-        return _contact_page(request, {"sent": sent, "values": {}})
+    def contact_form(
+        request: Request,
+        registry: Services,
+        sent: bool = False,
+        product: Annotated[str, Query(max_length=200)] = "",
+    ) -> Response:
+        # Spec 0003: "Contact us about this product" opens the form with the product chosen.
+        chosen = registry.products.find_published(product)
+        values = {"subject": f"Inquiry: {chosen.name}"[:200]} if chosen else {}
+        return _contact_page(request, {"sent": sent, "values": values, "product": chosen})
 
     @router.post("/contact")
     async def contact_submit(request: Request, registry: Services) -> Response:
         kit = toolkit(request)
         form = await request.form()
         values = {
-            name: str(form.get(name) or "").strip() for name in ("name", "email", "subject", "body")
+            name: str(form.get(name) or "").strip()
+            for name in ("name", "email", "subject", "body", "product")
         }
+        values["product"] = values["product"][:200]
         if not kit.csrf.check_form(
             kit.cookies.read(request, FORM_COOKIE), str(form.get(kit.csrf.FIELD) or "")
         ):
@@ -152,13 +190,19 @@ def build_router(article_prefix: str) -> APIRouter:
                 subject=values["subject"],
                 body=values["body"],
                 captcha_token=str(form.get("cf-turnstile-response") or ""),
+                product=values["product"],
             )
             try:
                 registry.contact.submit(data, client_ip(request))
             except AppError as exc:
                 error = exc.code
         if error is not None:
-            return _contact_page(request, {"error": error, "values": values}, status_code=422)
+            chosen = registry.products.find_published(values["product"])
+            return _contact_page(
+                request,
+                {"error": error, "values": values, "product": chosen},
+                status_code=422,
+            )
         return RedirectResponse("/contact?sent=1", status_code=303)
 
     @router.get("/robots.txt", response_class=PlainTextResponse)
@@ -176,6 +220,14 @@ def build_router(article_prefix: str) -> APIRouter:
             )
             urls += [f"{base}{prefix}/{article.slug}" for article in page.items]
             if (number + 1) * 100 >= page.total:
+                break
+        urls.append(f"{base}{PRODUCT_PATH_PREFIX}")
+        for number in range(SITEMAP_PAGES):
+            products = registry.products.search(
+                ProductQuery(), PageRequest(100, number * 100), published_only=True
+            )
+            urls += [f"{base}{PRODUCT_PATH_PREFIX}/{product.slug}" for product in products.items]
+            if (number + 1) * 100 >= products.total:
                 break
         urls += [
             f"{base}/categories/{category.slug}" for category in registry.categories.list_all()

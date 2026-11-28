@@ -12,7 +12,14 @@ _MENU = re.compile(r'<nav id="admin-menu".*?</nav>', re.S)
 _MENU_LINKS = re.compile(r'href="(/admin[^"]*)"')
 _INLINE = re.compile(r"<script>|<style|\sstyle=|\son[a-z]+=")
 
-EDITOR_MENU = ["/admin", "/admin/articles", "/admin/categories", "/admin/tags", "/admin/authors"]
+EDITOR_MENU = [
+    "/admin",
+    "/admin/articles",
+    "/admin/products",
+    "/admin/categories",
+    "/admin/tags",
+    "/admin/authors",
+]
 ADMIN_MENU = [*EDITOR_MENU, "/admin/messages", "/admin/settings", "/admin/redirects"]
 SUPERADMIN_MENU = [*ADMIN_MENU, "/admin/users", "/admin/audit"]
 
@@ -55,6 +62,8 @@ def test_every_panel_page_uses_the_layout_and_nothing_inline(site: Site) -> None
         "/admin",
         "/admin/articles",
         "/admin/articles/new",
+        "/admin/products",
+        "/admin/products/new",
         "/admin/categories",
         "/admin/tags",
         "/admin/tags/faith/edit",

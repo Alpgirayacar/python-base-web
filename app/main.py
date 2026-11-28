@@ -44,6 +44,7 @@ from app.core.security_headers import (
 from app.core.signing import Signer
 from app.core.templating import STATIC_DIR, PageRenderer
 from app.integrations.storage import FileStorage
+from app.service.catalog import PRODUCT_PATH_PREFIX
 from app.service.registry import ServiceContainer
 from app.service.visitors import DailyVisitorSet, VisitorClassifier
 from app.web.router import build_public_router
@@ -208,6 +209,7 @@ def _toolkit(settings: Settings) -> HttpToolkit:
         {
             "app_name": settings.app_name,
             "article_prefix": settings.article_path_prefix.rstrip("/"),
+            "product_prefix": PRODUCT_PATH_PREFIX,
             "turnstile_site_key": settings.turnstile_site_key,
             "public_base_url": settings.public_base_url.rstrip("/"),
             "local": _local_time,

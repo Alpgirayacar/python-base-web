@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/pager.html" import pager %}
+{#- Spec 0003 placeholder; the real design comes with the owner's frontend steps. -#}
+{% set heading = category.name if category else "Products" %}
+{% set sort_labels = {"newest": "Newest", "price_asc": "Price: low to high", "price_desc": "Price: high to low", "name": "Name"} %}
+{% set stock_labels = {"in_stock": "In stock", "out_of_stock": "Out of stock", "on_request": "On request"} %}
+{% block title %}{{ heading }} · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if category and category.description %}<p>{{ category.description }}</p>{% endif %}
+<form method="get" action="{{ product_prefix }}">
+  <label for="category">Category</label>
+  <select id="category" name="category">
+    <option value="">All</option>
+    {% for item in categories %}<option value="{{ item.slug }}" {% if category and item.slug == category.slug %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+  </select>
+  <label for="stock">Availability</label>
+  <select id="stock" name="stock">
+    <option value="">All</option>
+    {% for value in stock_statuses %}<option value="{{ value }}" {% if value == stock %}selected{% endif %}>{{ stock_labels[value] }}</option>{% endfor %}
+  </select>
+  <label for="sort">Sort by</label>
+  <select id="sort" name="sort">
+    {% for value in sorts %}<option value="{{ value }}" {% if value == sort %}selected{% endif %}>{{ sort_labels[value] }}</option>{% endfor %}
+  </select>
+  <button type="submit">Apply</button>
+</form>
+<p>{{ total }} products</p>
+{% include "web/_product_items.html" %}
+{{ pager(page, pages, product_prefix, "&category=" ~ ((category.slug if category else "") | urlencode) ~ "&stock=" ~ (stock | urlencode) ~ "&sort=" ~ (sort | urlencode)) }}
+{% endblock %}

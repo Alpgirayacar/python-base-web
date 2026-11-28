@@ -8,13 +8,14 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    ForeignKey,
     Integer,
     String,
     Text,
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import (
     CODE_MAX_LENGTH,
@@ -28,6 +29,7 @@ from app.models.base import (
     one_of,
     site_path,
 )
+from app.models.catalog import Product
 
 MESSAGE_NEW = "new"
 MESSAGE_READ = "read"
@@ -49,6 +51,12 @@ class ContactMessage(TimestampMixin, Entity):
     subject: Mapped[str] = mapped_column(String(SUBJECT_MAX_LENGTH), default="")
     body: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(CODE_MAX_LENGTH), default=MESSAGE_NEW, index=True)
+    # Spec 0003: the product the visitor asked about ("Contact us about this product"), if any.
+    product_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("products.id", ondelete="SET NULL"), index=True
+    )
+
+    product: Mapped[Product | None] = relationship(lazy="joined")
 
 
 SETTING_KEY_PATTERN = "^[a-z0-9]+([._][a-z0-9]+)*$"

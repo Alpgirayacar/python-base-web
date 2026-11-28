@@ -46,7 +46,15 @@ logger = logging.getLogger("app.tracking")
 
 # The click names the site sends (data-track="..."). A new tracked element adds its name here.
 CLICK_NAMES = frozenset(
-    {"contact-email", "contact-phone", "share", "document-download", "audio-play", "social"}
+    {
+        "contact-email",
+        "contact-phone",
+        "share",
+        "document-download",
+        "audio-play",
+        "social",
+        "product-contact",  # spec 0003: "Contact us about this product"
+    }
 )
 NOT_COUNTED_PREFIXES = ("/admin/", "/static/", "/media/")
 NOT_COUNTED_PATHS = frozenset({"/admin", "/e", "/healthz", "/robots.txt", "/sitemap.xml"})

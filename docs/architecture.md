@@ -17,9 +17,9 @@ Tarayıcı ◄── /media/ (yerelde uygulama, üretimde Nginx doğrudan diskte
 
 | Katman | Sorumluluk |
 |---|---|
-| `app.web` | Herkese açık route'lar: ana sayfa, yazılar, kategori/etiket, arama, iletişim, `/e` tıklama beacon'ı (süzgeçli), `/media` (yalnızca geliştirme), `/healthz`, `robots.txt`, `sitemap.xml` |
+| `app.web` | Herkese açık route'lar: ana sayfa, ürün kataloğu (`/products`, spec 0003), yazılar, kategori/etiket, arama, iletişim, `/e` tıklama beacon'ı (süzgeçli), `/media` (yalnızca geliştirme), `/healthz`, `robots.txt`, `sitemap.xml` |
 | `app.admin` | `/admin` route'ları: Google girişi, oturum, `guard` (yetki tablosu + CSRF), içerik/site/kullanıcı yönetimi, işlem kaydı middleware'i |
-| `app.service` | İş kuralları: yazılar, taksonomi, dosyalar, kimlik/oturum, iletişim, ayarlar, yönlendirmeler, istatistik, kullanıcılar. `ServiceRegistry` / `ServiceContainer` (DI) |
+| `app.service` | İş kuralları: yazılar, ürünler, taksonomi, dosyalar, kimlik/oturum, iletişim, ayarlar, yönlendirmeler, istatistik, kullanıcılar. `ServiceRegistry` / `ServiceContainer` (DI) |
 | `app.repositories` | Satır okuma/yazma; `UnitOfWork` = bir işlem (transaction) + bütün repository'ler |
 | `app.integrations` | Dış dünya: `FileStorage` (yerel / S3), `GoogleOAuthClient` + `GoogleIdTokenVerifier`, `TurnstileVerifier`, `CachedCloudflare` (Web Analytics GraphQL) |
 | `app.models` | SQLAlchemy modelleri; kurallar mümkün olduğunca veritabanı CHECK'i |

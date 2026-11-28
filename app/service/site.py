@@ -10,6 +10,7 @@ from app.core.clock import Clock
 from app.core.errors import NotFoundError, RuleViolationError, TooManyRequestsError
 from app.core.pagination import Page, PageRequest
 from app.integrations.captcha import CaptchaVerifier
+from app.models.catalog import Product
 from app.models.site import (
     DEVICES,
     EVENT_CLICK,
@@ -43,6 +44,8 @@ class ContactInput:
     body: str
     subject: str = ""
     captcha_token: str = ""
+    # Spec 0003: the slug of the product asked about; unknown or unpublished = a general message.
+    product: str = ""
 
 
 class ContactService:
@@ -67,13 +70,27 @@ class ContactService:
                 email=email,
                 subject=data.subject.strip(),
                 body=data.body.strip(),
+                product=self._published_product(data.product.strip()),
             )
         )
         self._uow.commit()
         return message
 
-    def search(self, status: str | None, page: PageRequest) -> Page[ContactMessage]:
-        return self._uow.contact_messages.search(status, page)
+    def search(
+        self, status: str | None, page: PageRequest, product: str | None = None
+    ) -> Page[ContactMessage]:
+        """Messages, newest first; `product` (a slug) keeps those about that product."""
+        product_id = None
+        if product:
+            found = self._uow.products.by_slug(product)
+            if found is None:
+                return Page([], 0, page.limit, page.offset)
+            product_id = found.id
+        return self._uow.contact_messages.search(status, page, product_id)
+
+    def _published_product(self, slug: str) -> Product | None:
+        found = self._uow.products.by_slug(slug) if slug else None
+        return found if found is not None and found.is_published else None
 
     def get(self, message_id: int) -> ContactMessage:
         found = self._uow.contact_messages.get(message_id)
@@ -92,6 +109,27 @@ class ContactService:
     def delete(self, message_id: int) -> None:
         self._uow.contact_messages.delete(self.get(message_id))
         self._uow.commit()
+
+
+# --- moved addresses ---------------------------------------------------------------
+
+
+def move_address(uow: UnitOfWork, old_path: str, new_path: str) -> None:
+    """A published page moved (its slug changed): the old address answers 301 to the new one.
+
+    Earlier redirects to the old address are pointed at the new one, so a chain stays one hop;
+    a redirect away from the new address (the page moves back) is dropped. The caller commits.
+    """
+    redirects = uow.redirects
+    stale = redirects.by_source(new_path)
+    if stale is not None:
+        redirects.delete(stale)
+    redirects.retarget(old_path, new_path)
+    existing = redirects.by_source(old_path)
+    if existing is None:
+        redirects.add(Redirect(source_path=old_path, target_path=new_path))
+    else:
+        existing.target_path = new_path
 
 
 # --- settings ------------------------------------------------------------------------

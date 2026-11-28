@@ -35,14 +35,18 @@ def message_list(
     caller: CurrentCaller,
     page: PageNumber = 1,
     status: Annotated[str, Query(max_length=30)] = "",
+    product: Annotated[str, Query(max_length=200)] = "",
 ) -> Response:
     chosen = status if status in MESSAGE_STATES else None
-    result = registry.contact.search(chosen, PageRequest(PER_PAGE, (page - 1) * PER_PAGE))
+    result = registry.contact.search(
+        chosen, PageRequest(PER_PAGE, (page - 1) * PER_PAGE), product or None
+    )
     context = {
         "result": result,
         "page": page,
         "pages": max(1, math.ceil(result.total / PER_PAGE)),
         "status": status,
+        "product": product,
         "statuses": MESSAGE_STATES,
     }
     return render(request, caller, "admin/messages/list.html", context)
@@ -55,7 +59,8 @@ def message_detail(
     message = registry.contact.get(message_id)
     if message.status == "new":
         message = registry.contact.set_status(message_id, "read")
-    context = {"message": message, "statuses": MESSAGE_STATES}
+    # Not "message": admin/base.html imports a macro of that name, which would shadow it.
+    context = {"item": message, "statuses": MESSAGE_STATES}
     return render(request, caller, "admin/messages/detail.html", context)
 
 
