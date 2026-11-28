@@ -1,0 +1,51 @@
+{#- Spec 0004: the public site's building blocks. -#}
+
+{% macro stock(product) -%}
+{%- set labels = {"in_stock": "Available", "out_of_stock": "Sold", "on_request": "Availability on request"} -%}
+{%- set classes = {"in_stock": "", "out_of_stock": " out", "on_request": " ask"} -%}
+<p class="stock{{ classes[product.stock_status] }}">{{ labels[product.stock_status] }}</p>
+{%- endmacro %}
+
+{#- One work in a grid: "'Name' by Artist". One link per card. No prices (spec 0004). -#}
+{% macro product_card(product, file_url) -%}
+<li class="product-card">
+  <a href="{{ product_prefix }}/{{ product.slug }}">
+    <div class="product-media">
+      {% if product.cover %}<img src="{{ file_url(product.cover) }}" alt="" loading="lazy"{% if product.cover.width %} width="{{ product.cover.width }}" height="{{ product.cover.height }}"{% endif %}>
+      {% else %}<span class="placeholder">{{ product.name }}</span>{% endif %}
+      {% if product.stock_status == "out_of_stock" %}<span class="badge">Sold</span>{% endif %}
+    </div>
+    <div class="product-info">
+      <p class="product-title"><span class="work">‘{{ product.name }}’</span>{% if product.artist %} by {{ product.artist.name }}{% endif %}</p>
+    </div>
+  </a>
+</li>
+{%- endmacro %}
+
+{% macro product_grid(products, file_url, empty="No works to show yet.") -%}
+{% if products %}
+<ul class="product-grid">
+  {% for product in products %}{{ product_card(product, file_url) }}{% endfor %}
+</ul>
+{% else %}
+<p class="empty-state">{{ empty }}</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro artist_photo(artist, file_url) -%}
+<div class="artist-photo">{% if artist.avatar %}<img src="{{ file_url(artist.avatar) }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ artist.name[:1] }}</span>{% endif %}</div>
+{%- endmacro %}
+
+{% macro pager(page, pages, base, extra="") -%}
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a href="{{ base }}?page={{ page - 1 }}{{ extra }}" rel="prev">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ base }}?page={{ page + 1 }}{{ extra }}" rel="next">Next</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro search_icon() -%}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+{%- endmacro %}

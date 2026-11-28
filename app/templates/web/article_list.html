@@ -1,9 +1,13 @@
 {% extends "base.html" %}
-{% from "partials/pager.html" import pager %}
-{% block title %}{{ heading or "Yazılar" }} · {{ app_name }}{% endblock %}
+{% from "web/_macros.html" import pager %}
+{% block title %}{{ heading or "Journal" }} · Ataker Art House{% endblock %}
 {% block content %}
-<h1>{{ heading or "Yazılar" }}</h1>
-{% if description %}<p>{{ description }}</p>{% endif %}
-{% include "web/_article_items.html" %}
-{{ pager(page, pages, request.url.path) }}
+<div class="wrap">
+  <header class="page-intro">
+    <h1>{{ heading or "Journal" }}</h1>
+    {% if description %}<p>{{ description }}</p>{% elif not heading %}<p>Studio visits, new works and the stories behind them.</p>{% endif %}
+  </header>
+  {% include "web/_article_items.html" %}
+  {{ pager(page, pages, request.url.path) }}
+</div>
 {% endblock %}

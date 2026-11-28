@@ -37,18 +37,11 @@
       <textarea id="summary" name="summary" maxlength="500" rows="2">{{ values.summary }}</textarea>
       <small>Boş bırakılırsa açıklamanın başından üretilir.</small>
     </div>
-    <div class="field-row">
-      <div class="field">
-        <label for="price">Fiyat ({{ currency }})</label>
-        <input id="price" name="price" inputmode="decimal" maxlength="30" value="{{ values.price }}">
-        <small>Boş bırakılırsa sitede "fiyat sorunuz" görünür.</small>
-      </div>
-      <div class="field">
-        <label for="stock_status">Stok</label>
-        <select id="stock_status" name="stock_status">
-          {% for value in stock_statuses %}<option value="{{ value }}" {% if value == values.stock_status %}selected{% endif %}>{{ stock_labels[value] }}</option>{% endfor %}
-        </select>
-      </div>
+    <div class="field">
+      <label for="stock_status">Stok</label>
+      <select id="stock_status" name="stock_status">
+        {% for value in stock_statuses %}<option value="{{ value }}" {% if value == values.stock_status %}selected{% endif %}>{{ stock_labels[value] }}</option>{% endfor %}
+      </select>
     </div>
     <div class="field-row">
       <div class="field">
@@ -66,6 +59,14 @@
           {% endfor %}
         </select>
       </div>
+    </div>
+    <div class="field">
+      <label for="artist">Sanatçı</label>
+      <select id="artist" name="artist">
+        <option value="">(yok)</option>
+        {% for item in artists %}<option value="{{ item.slug }}" {% if item.slug == values.artist %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+      </select>
+      {% if not artists %}<small>Henüz sanatçı yok. <a href="/admin/artists">Sanatçı ekle</a></small>{% endif %}
     </div>
     <label class="check"><input type="checkbox" name="is_featured" value="1" {% if values.is_featured %}checked{% endif %}> Ana sayfada öne çıkar</label>
   </fieldset>

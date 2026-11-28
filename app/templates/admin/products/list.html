@@ -14,7 +14,7 @@
 </div>
 <form class="toolbar" method="get" action="/admin/products" role="search">
   <div class="grow">
-    <label for="q">Ad ya da stok kodunda ara</label>
+    <label for="q">Ad, stok kodu ya da sanatçıda ara</label>
     <input id="q" name="q" type="search" value="{{ q }}" maxlength="100">
   </div>
   <div>
@@ -22,6 +22,13 @@
     <select id="category" name="category">
       <option value="">Hepsi</option>
       {% for value, name, depth in categories %}<option value="{{ value }}" {% if value == category %}selected{% endif %}>{{ "— " * depth }}{{ name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="artist">Sanatçı</label>
+    <select id="artist" name="artist">
+      <option value="">Hepsi</option>
+      {% for item in artists %}<option value="{{ item.slug }}" {% if item.slug == artist %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
     </select>
   </div>
   <div>
@@ -35,14 +42,14 @@
 </form>
 <div class="table-wrap">
   <table>
-    <thead><tr><th>Ürün</th><th>Stok kodu</th><th>Kategori</th><th class="num">Fiyat</th><th>Stok</th><th>Durum</th></tr></thead>
+    <thead><tr><th>Ürün</th><th>Sanatçı</th><th>Stok kodu</th><th>Kategori</th><th>Stok</th><th>Durum</th></tr></thead>
     <tbody>
       {% for product in result.items %}
       <tr>
         <td><a href="/admin/products/{{ product.slug }}/edit">{{ product.name }}</a>{% if product.is_featured %} <span class="badge">Öne çıkan</span>{% endif %}</td>
+        <td>{{ product.artist.name if product.artist else "" }}</td>
         <td>{{ product.sku or "" }}</td>
         <td>{{ product.category.name if product.category else "" }}</td>
-        <td class="num nowrap">{{ ("%.2f" | format(product.price)) ~ " " ~ currency if product.price is not none else "Sorunuz" }}</td>
         <td>{{ stock_labels[product.stock_status] }}</td>
         <td><span class="badge badge-{{ product.status }}">{{ status_labels[product.status] }}</span></td>
       </tr>
@@ -52,5 +59,5 @@
     </tbody>
   </table>
 </div>
-{{ pager(page, pages, "/admin/products", "&status=" ~ (status | urlencode) ~ "&category=" ~ (category | urlencode) ~ "&q=" ~ (q | urlencode)) }}
+{{ pager(page, pages, "/admin/products", "&status=" ~ (status | urlencode) ~ "&category=" ~ (category | urlencode) ~ "&artist=" ~ (artist | urlencode) ~ "&q=" ~ (q | urlencode)) }}
 {% endblock %}

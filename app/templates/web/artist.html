@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "web/_macros.html" import artist_photo, product_grid, pager %}
+{% block title %}{{ artist.name }} · Ataker Art House{% endblock %}
+{% block meta %}<meta name="description" content="{{ (artist.bio or ('Works by ' ~ artist.name)) | truncate(155) }}">{% endblock %}
+{% block content %}
+<div class="wrap">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/artists">Artists</a></nav>
+  <header class="artist-hero">
+    {{ artist_photo(artist, file_url) }}
+    <div>
+      {% if artist.title %}<p class="eyebrow">{{ artist.title }}</p>{% endif %}
+      <h1>{{ artist.name }}</h1>
+      {% if artist.bio %}<div class="prose">{% for paragraph in artist.bio.split("\n") if paragraph.strip() %}<p>{{ paragraph }}</p>{% endfor %}</div>{% endif %}
+    </div>
+  </header>
+  <section aria-labelledby="works">
+    <div class="section-head">
+      <h2 id="works">Works</h2>
+      <p class="count">{{ total }} {{ "work" if total == 1 else "works" }}</p>
+    </div>
+    {{ product_grid(products, file_url, "No works are on show by this artist right now.") }}
+    {{ pager(page, pages, "/artists/" ~ artist.slug) }}
+  </section>
+</div>
+{% endblock %}

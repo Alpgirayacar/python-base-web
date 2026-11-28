@@ -1,28 +1,79 @@
 <!doctype html>
-<html lang="tr">
+{% from "web/_macros.html" import search_icon %}
+{%- set brand = "Ataker Art House" %}
+{%- set path = request.url.path %}
+{%- set nav = [
+  (product_prefix, "Art"),
+  ("/artists", "Artists"),
+  (article_prefix, "Journal"),
+  ("/contact", "Contact"),
+] %}
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ app_name }}{% endblock %}</title>
-  {% block meta %}{% endblock %}
+  <title>{% block title %}{{ brand }} · Original art{% endblock %}</title>
+  {% block meta %}<meta name="description" content="Original works by contemporary artists. Enquire about any piece.">{% endblock %}
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/site.css">
+  <script src="/static/js/site.js" defer></script>
   <script src="/static/js/beacon.js" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body>
-  <header>
-    <a href="/">{{ app_name }}</a>
-    <nav aria-label="Ana menü">
-      <a href="{{ article_prefix }}">Yazılar</a>
-      <a href="/search">Ara</a>
-      <a href="/contact">İletişim</a>
-    </nav>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <div class="header-row">
+        <div class="header-left">
+          <button type="button" class="menu-toggle" data-menu-toggle aria-controls="main-nav" aria-expanded="false" aria-label="Open menu" data-label-open="Open menu" data-label-close="Close menu">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+          </button>
+          <a class="logo" href="/"><img src="/static/img/logo.svg" alt="" width="740" height="700"></a>
+        </div>
+        <a class="brand" href="/">{{ brand }}</a>
+        <div class="header-right">
+          <a class="icon-link" href="/search">{{ search_icon() }}<span class="label">Search</span></a>
+        </div>
+      </div>
+      <nav id="main-nav" class="main-nav" aria-label="Main">
+        <ul>
+          {% for href, label in nav %}
+          <li><a href="{{ href }}"{% if path == href or path.startswith(href ~ "/") %} aria-current="page"{% endif %}>{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
   </header>
-  <main>
+  <main id="main" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
-  <footer>
-    <p>&copy; {{ app_name }}</p>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="footer-brand" href="/"><img src="/static/img/logo.svg" alt="{{ brand }}" width="740" height="700" loading="lazy"></a>
+          <p class="muted">Original paintings, works on paper and photography. Every piece can be enquired about directly — we reply personally.</p>
+        </div>
+        <div>
+          <h2>Explore</h2>
+          <ul>
+            <li><a href="{{ product_prefix }}">All art</a></li>
+            <li><a href="{{ product_prefix }}?sort=newest">New in</a></li>
+            <li><a href="/artists">Artists</a></li>
+            <li><a href="{{ article_prefix }}">Journal</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Help</h2>
+          <ul>
+            <li><a href="/contact">Contact us</a></li>
+            <li><a href="/search">Search</a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="footer-bottom">&copy; {{ brand }}</p>
+    </div>
   </footer>
 </body>
 </html>

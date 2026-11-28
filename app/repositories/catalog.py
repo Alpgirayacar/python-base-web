@@ -8,17 +8,16 @@ from sqlalchemy import Select, exists, or_, select
 
 from app.core.pagination import Page, PageRequest
 from app.models.base import STATUS_PUBLISHED
-from app.models.catalog import Product
+from app.models.catalog import Artist, Product
 from app.repositories.base import SqlRepository, like_pattern
+from app.repositories.content import SluggedRepository
 
-ProductSort = Literal["newest", "created", "price_asc", "price_desc", "name"]
+ProductSort = Literal["newest", "created", "name", "name_desc"]
 _PRODUCT_ORDER: dict[str, tuple[Any, ...]] = {
     "newest": (Product.published_at.desc().nulls_last(),),
     "created": (Product.created_at.desc(),),
-    # A product without a price ("on request") comes after every priced one, both ways.
-    "price_asc": (Product.price.asc().nulls_last(),),
-    "price_desc": (Product.price.desc().nulls_last(),),
     "name": (Product.name.asc(),),
+    "name_desc": (Product.name.desc(),),
 }
 
 
@@ -29,6 +28,7 @@ class ProductFilter:
     # Any of these categories (the service expands a category to its subtree).
     category_ids: Sequence[int] = field(default_factory=tuple)
     stock_status: str | None = None
+    artist_id: int | None = None
     featured_only: bool = False
     search: str | None = None
     exclude_id: int | None = None
@@ -67,6 +67,8 @@ class ProductRepository(SqlRepository[Product]):
             query = query.where(Product.status == criteria.status)
         if criteria.category_ids:
             query = query.where(Product.category_id.in_(list(criteria.category_ids)))
+        if criteria.artist_id is not None:
+            query = query.where(Product.artist_id == criteria.artist_id)
         if criteria.stock_status is not None:
             query = query.where(Product.stock_status == criteria.stock_status)
         if criteria.featured_only:
@@ -79,6 +81,32 @@ class ProductRepository(SqlRepository[Product]):
                 or_(
                     Product.name.ilike(pattern, escape="\\"),
                     Product.sku.ilike(pattern, escape="\\"),
+                    # Spec 0004: a search for the artist's name finds their works.
+                    exists().where(
+                        Artist.id == Product.artist_id,
+                        Artist.name.ilike(pattern, escape="\\"),
+                    ),
                 )
             )
         return query.order_by(*_PRODUCT_ORDER[criteria.sort], Product.id.desc())
+
+
+class ArtistRepository(SluggedRepository[Artist]):
+    """Spec 0004."""
+
+    model = Artist
+
+    def list_all(self) -> list[Artist]:
+        return list(self.session.scalars(select(Artist).order_by(Artist.name)).unique())
+
+    def is_used(self, artist_id: int) -> bool:
+        return bool(self.session.scalar(select(exists().where(Product.artist_id == artist_id))))
+
+    def with_published_works(self) -> list[Artist]:
+        """Artists that have at least one published product, by name."""
+        has_work = exists().where(
+            Product.artist_id == Artist.id, Product.status == STATUS_PUBLISHED
+        )
+        return list(
+            self.session.scalars(select(Artist).where(has_work).order_by(Artist.name)).unique()
+        )

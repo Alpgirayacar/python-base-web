@@ -1,14 +1,18 @@
-<ul>
+{% if articles %}
+<ul class="journal-grid">
   {% for article in articles %}
-  <li>
+  <li class="journal-card">
     <article>
-      {% if article.cover %}<img src="{{ file_url(article.cover) }}" alt="" width="{{ article.cover.width }}" height="{{ article.cover.height }}" loading="lazy">{% endif %}
-      <h2><a href="{{ article_prefix }}/{{ article.slug }}">{{ article.title }}</a></h2>
-      {% if article.published_at %}<time datetime="{{ article.published_at.isoformat() }}">{{ article.published_at.strftime("%d.%m.%Y") }}</time>{% endif %}
-      <p>{{ article.summary }}</p>
+      <a href="{{ article_prefix }}/{{ article.slug }}">
+        {% if article.cover %}<div class="media"><img src="{{ file_url(article.cover) }}" alt="" width="{{ article.cover.width }}" height="{{ article.cover.height }}" loading="lazy"></div>{% endif %}
+        {% if article.published_at %}<time datetime="{{ article.published_at.isoformat() }}">{{ local(article.published_at).strftime("%d %B %Y") }}</time>{% endif %}
+        <h2 class="h3">{{ article.title }}</h2>
+      </a>
+      <p class="muted">{{ article.summary | truncate(180) }}</p>
     </article>
   </li>
-  {% else %}
-  <li>Henüz yazı yok.</li>
   {% endfor %}
 </ul>
+{% else %}
+<p class="empty-state">No stories yet.</p>
+{% endif %}

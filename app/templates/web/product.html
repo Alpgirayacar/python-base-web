@@ -1,25 +1,74 @@
 {% extends "base.html" %}
-{#- Spec 0003 placeholder; the real design comes with the owner's frontend steps. -#}
-{% set stock_labels = {"in_stock": "In stock", "out_of_stock": "Out of stock", "on_request": "Availability on request"} %}
-{% block title %}{{ product.seo_title or product.name }} · {{ app_name }}{% endblock %}
-{% block meta %}<meta name="description" content="{{ product.seo_description or product.summary }}">{% endblock %}
+{% from "web/_macros.html" import stock, product_grid, artist_photo %}
+{% set by = (" by " ~ product.artist.name) if product.artist else "" %}
+{% block title %}{{ product.seo_title or (product.name ~ by) }} · Ataker Art House{% endblock %}
+{% block meta %}
+  <meta name="description" content="{{ product.seo_description or product.summary }}">
+  <link rel="canonical" href="{{ public_base_url }}{{ product_prefix }}/{{ product.slug }}">
+  <meta property="og:title" content="{{ product.name }}{{ by }}">
+  <meta property="og:description" content="{{ product.seo_description or product.summary }}">
+  {% if product.cover %}<meta property="og:image" content="{{ file_url(product.cover) }}">{% endif %}
+{% endblock %}
 {% block content %}
-<article>
-  <p><a href="{{ product_prefix }}">Products</a>{% if product.category %} / <a href="{{ product_prefix }}?category={{ product.category.slug }}">{{ product.category.name }}</a>{% endif %}</p>
-  <h1>{{ product.name }}</h1>
-  {% if product.cover %}<img src="{{ file_url(product.cover) }}" alt="{{ product.name }}">{% endif %}
-  {% for link in gallery %}<img src="{{ file_url(link.file) }}" alt="{{ link.title }}" loading="lazy">{% endfor %}
-  <p>{{ ("%.2f" | format(product.price)) ~ " " ~ currency if product.price is not none else "Price on request" }}</p>
-  <p>{{ stock_labels[product.stock_status] }}</p>
-  {% if product.sku %}<p>SKU: {{ product.sku }}</p>{% endif %}
-  {% if product.summary %}<p>{{ product.summary }}</p>{% endif %}
-  <p><a href="{{ contact_url }}" data-track="product-contact">Contact us about this product</a></p>
-  <div>{{ product.description_html | safe }}</div>
-</article>
-{% if related %}
-<section aria-labelledby="related">
-  <h2 id="related">Related products</h2>
-  {% with products = related %}{% include "web/_product_items.html" %}{% endwith %}
-</section>
-{% endif %}
+<div class="wrap">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ product_prefix }}">Art</a>
+    {% if product.category %}<span aria-hidden="true">/</span><a href="{{ product_prefix }}?category={{ product.category.slug }}">{{ product.category.name }}</a>{% endif %}
+  </nav>
+  <div class="product-layout">
+    <div>
+      {% set first = product.cover or (gallery[0].file if gallery else None) %}
+      <div class="gallery-main">
+        {% if first %}<img src="{{ file_url(first) }}" alt="{{ product.name }}{{ by }}" data-gallery-main>
+        {% else %}<span class="muted">Image coming soon</span>{% endif %}
+      </div>
+      {% if gallery %}
+      <ul class="thumbs" aria-label="More images">
+        {% if product.cover %}
+        <li><button type="button" data-gallery-thumb data-src="{{ file_url(product.cover) }}" data-alt="{{ product.name }}{{ by }}" aria-pressed="true"><img src="{{ file_url(product.cover) }}" alt="{{ product.name }}"></button></li>
+        {% endif %}
+        {% for link in gallery %}
+        <li><button type="button" data-gallery-thumb data-src="{{ file_url(link.file) }}" data-alt="{{ link.title }}" aria-pressed="{{ 'true' if not product.cover and loop.first else 'false' }}"><img src="{{ file_url(link.file) }}" alt="{{ link.title }}" loading="lazy"></button></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+
+    <div class="product-panel">
+      {% if product.artist %}<p class="artist-name"><a href="/artists/{{ product.artist.slug }}">{{ product.artist.name }}</a></p>{% endif %}
+      <h1>{{ product.name }}</h1>
+      {{ stock(product) }}
+      {% if product.summary %}<p class="lead">{{ product.summary }}</p>{% endif %}
+      <a class="btn btn-block" href="{{ contact_url }}" data-track="product-contact">Enquire about this work</a>
+      <p class="enquire-note">Send us a note and we'll reply personally about this work, framing and delivery.</p>
+      <dl class="facts">
+        {% if product.artist %}<dt>Artist</dt><dd><a href="/artists/{{ product.artist.slug }}">{{ product.artist.name }}</a></dd>{% endif %}
+        {% if product.category %}<dt>Collection</dt><dd><a href="{{ product_prefix }}?category={{ product.category.slug }}">{{ product.category.name }}</a></dd>{% endif %}
+        {% if product.sku %}<dt>Reference</dt><dd>SKU: {{ product.sku }}</dd>{% endif %}
+      </dl>
+      {% if product.description_html %}
+      {# Cleaned by HtmlSanitizer before it was stored (app.service.catalog). #}
+      <div class="prose">{{ product.description_html | safe }}</div>
+      {% endif %}
+      {% if product.artist %}
+      <aside class="artist-box" aria-label="About the artist">
+        {{ artist_photo(product.artist, file_url) }}
+        <div>
+          <p class="eyebrow">About the artist</p>
+          <h2 class="h3">{{ product.artist.name }}</h2>
+          {% if product.artist.bio %}<p>{{ product.artist.bio | truncate(220) }}</p>{% endif %}
+          <a class="link-arrow" href="/artists/{{ product.artist.slug }}">View all works</a>
+        </div>
+      </aside>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if related %}
+  <section class="section" aria-labelledby="related">
+    <div class="section-head"><h2 id="related">You may also like</h2></div>
+    {{ product_grid(related, file_url) }}
+  </section>
+  {% endif %}
+</div>
 {% endblock %}

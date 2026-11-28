@@ -1,6 +1,6 @@
 {% extends "admin/base.html" %}
-{% set titles = {"categories": "Kategori", "tags": "Etiket", "authors": "Yazar"} %}
-{% set lists = {"categories": "Kategoriler", "tags": "Etiketler", "authors": "Yazarlar"} %}
+{% set titles = {"categories": "Kategori", "tags": "Etiket", "authors": "Yazar", "artists": "Sanatçı"} %}
+{% set lists = {"categories": "Kategoriler", "tags": "Etiketler", "authors": "Yazarlar", "artists": "Sanatçılar"} %}
 {% block title %}{{ titles[kind] }}: {{ row.name }}{% endblock %}
 {% block content %}
 <div class="page-header">

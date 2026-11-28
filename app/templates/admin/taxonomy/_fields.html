@@ -1,4 +1,4 @@
-{#- The fields of a category, tag or author; `row` is None on the create form. -#}
+{#- The fields of a category, tag, author or artist; `row` is None on the create form. -#}
 <div class="field">
   <label for="name">Ad</label>
   <input id="name" name="name" required maxlength="200" value="{{ row.name if row else '' }}">
@@ -30,9 +30,9 @@
   <label for="description">Açıklama</label>
   <textarea id="description" name="description" maxlength="2000" rows="3">{{ row.description if row else '' }}</textarea>
 </div>
-{% elif kind == "authors" %}
+{% elif kind in ("authors", "artists") %}
 <div class="field">
-  <label for="title">Unvan</label>
+  <label for="title">Unvan{% if kind == "artists" %} (ör. Painter, Photographer){% endif %}</label>
   <input id="title" name="title" maxlength="200" value="{{ row.title if row else '' }}">
 </div>
 <div class="field">

@@ -1,7 +1,7 @@
 # Spec 0003 — Ürün kataloğu, ürün başına "Contact us", İngilizce site (mini)
 <!-- Content in the document language from AGENTS.md (tr); headings, labels and Status values stay English. -->
 
-- Status: In progress
+- Status: Shipped
 - Source: Sahibin isteği (2026-11-28): şablon e-ticaret sitesi görünümünde olsun ama ödeme olmasın;
   sepet yok, her üründe "iletişime geç"; herkese açık sitenin tamamı İngilizce. Aynı gün: "backend'i
   yapalım, frontend'i adım adım ben vereceğim" — bu spec backend'i (veri, servis, route, panel) kapsar;
@@ -76,10 +76,9 @@ panelde hangi ürünle ilgili olduğu görünerek düşer. Herkese açık siteni
   (`admin/base.html`'in içe aktardığı `message` makrosu aynı adlı bağlam değişkenini gölgeliyordu);
   değişken `item` oldu, ürünlü iletişim testi bu sayfayı açıyor.
 - Ürün adresi önekidir, ayar değildir: `/products` (`app.service.catalog.PRODUCT_PATH_PREFIX`).
-- Spec, frontend adımları bitince `specs/done/`'a taşınacak.
 
 ## Definition of Done
 - [x] `scripts/check` green
 - [x] Every CB-* and PB-* checked (a test names it where possible)
 - [x] Docs touched where behavior changed (`docs/domain.md`, `docs/security.md` ...)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] Spec moved to `specs/done/` (immutable there)

@@ -7,6 +7,7 @@
   ("/admin", "Özet", "home", True),
   ("/admin/articles", "Yazılar", "doc", True),
   ("/admin/products", "Ürünler", "box", True),
+  ("/admin/artists", "Sanatçılar", "person", True),
   ("/admin/categories", "Kategoriler", "folder", True),
   ("/admin/tags", "Etiketler", "tag", True),
   ("/admin/authors", "Yazarlar", "person", True),
@@ -24,6 +25,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}Yönetim{% endblock %} · {{ app_name }} Yönetim Paneli</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/admin.css">
   <script src="/static/js/admin.js"></script>
   {% block head %}{% endblock %}

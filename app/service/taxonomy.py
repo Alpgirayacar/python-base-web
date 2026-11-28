@@ -1,4 +1,5 @@
-"""Categories (a tree), tags and authors: named, slugged records that articles point to.
+"""Categories (a tree), tags, authors and (spec 0004) artists: named, slugged records that
+articles and products point to.
 
 They share one life cycle (`NamedEntityService`): the slug comes from the name unless one is
 given, stays unique, and a record still used by an article cannot be deleted.
@@ -8,8 +9,10 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 from app.core.errors import ConflictError, NotFoundError, RuleViolationError
+from app.models.catalog import Artist
 from app.models.content import Author, Category, Tag
 from app.models.files import KIND_IMAGE
+from app.repositories.catalog import ArtistRepository
 from app.repositories.content import (
     AuthorRepository,
     CategoryRepository,
@@ -21,7 +24,7 @@ from app.service.files.service import FileService
 from app.service.text import SlugGenerator
 
 
-class NamedEntityService[T: (Category, Tag, Author)](ABC):
+class NamedEntityService[T: (Category, Tag, Author, Artist)](ABC):
     entity_name: str
 
     def __init__(self, uow: UnitOfWork, slugs: SlugGenerator) -> None:
@@ -137,21 +140,14 @@ class TagService(NamedEntityService[Tag]):
         return Tag(**fields)
 
 
-class AuthorService(NamedEntityService[Author]):
-    entity_name = "author"
+class PortraitService[T: (Author, Artist)](NamedEntityService[T]):
+    """A person with a photo (authors, artists): a replaced or removed photo is released."""
 
     def __init__(self, uow: UnitOfWork, slugs: SlugGenerator, files: FileService) -> None:
         super().__init__(uow, slugs)
         self._files = files
 
-    @property
-    def repository(self) -> AuthorRepository:
-        return self._uow.authors
-
-    def _new(self, fields: dict[str, Any]) -> Author:
-        return Author(**{k: v for k, v in fields.items() if k != "avatar_file_id"})
-
-    def _after_write(self, row: Author, fields: dict[str, Any]) -> None:
+    def _after_write(self, row: T, fields: dict[str, Any]) -> None:
         if "avatar_file_id" not in fields:
             return
         avatar = self._files.get_of_kind(fields["avatar_file_id"], KIND_IMAGE)
@@ -161,21 +157,48 @@ class AuthorService(NamedEntityService[Author]):
         if previous != row.avatar_file_id:
             self._files.release(previous)
 
-    def _before_delete(self, row: Author) -> None:
+    def _before_delete(self, row: T) -> None:
         previous = row.avatar_file_id
         row.avatar_file_id = None
         self._files.release(previous)
 
-    def create(self, fields: dict[str, Any]) -> Author:
-        row = super().create(fields)
+    def create(self, fields: dict[str, Any]) -> T:
+        row = NamedEntityService.create(self, fields)
         self._files.flush_deletions()
         return row
 
-    def update(self, slug: str, fields: dict[str, Any]) -> Author:
-        row = super().update(slug, fields)
+    def update(self, slug: str, fields: dict[str, Any]) -> T:
+        row = NamedEntityService.update(self, slug, fields)
         self._files.flush_deletions()
         return row
 
     def delete(self, slug: str) -> None:
         super().delete(slug)
         self._files.flush_deletions()
+
+
+class AuthorService(PortraitService[Author]):
+    entity_name = "author"
+
+    @property
+    def repository(self) -> AuthorRepository:
+        return self._uow.authors
+
+    def _new(self, fields: dict[str, Any]) -> Author:
+        return Author(**{k: v for k, v in fields.items() if k != "avatar_file_id"})
+
+
+class ArtistService(PortraitService[Artist]):
+    """Spec 0004: the makers of the works; one with works cannot be deleted."""
+
+    entity_name = "artist"
+
+    @property
+    def repository(self) -> ArtistRepository:
+        return self._uow.artists
+
+    def _new(self, fields: dict[str, Any]) -> Artist:
+        return Artist(**{k: v for k, v in fields.items() if k != "avatar_file_id"})
+
+    def with_published_works(self) -> list[Artist]:
+        return self._uow.artists.with_published_works()

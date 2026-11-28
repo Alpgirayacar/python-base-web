@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.pagination import Page, PageRequest
 from app.models.base import STATUS_PUBLISHED
-from app.models.catalog import Product
+from app.models.catalog import Artist, Product
 from app.models.content import (
     Article,
     ArticleAuthor,
@@ -40,7 +40,7 @@ class ArticleFilter:
     sort: ArticleSort = "published"
 
 
-class SluggedRepository[T: (Category, Tag, Author, Article)](SqlRepository[T]):
+class SluggedRepository[T: (Category, Tag, Author, Article, Artist)](SqlRepository[T]):
     def by_slug(self, slug: str) -> T | None:
         return self.get_by(slug=slug)
 

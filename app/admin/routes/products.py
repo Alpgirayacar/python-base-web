@@ -1,7 +1,7 @@
 """The product editor (spec 0003): list, create, edit, delete.
 
-Fields: name, slug, SKU, summary, description (HTML, cleaned by ProductService), price (optional:
-blank = "price on request"), stock status, featured, status, category, SEO fields, a cover image
+Fields: name, slug, SKU, summary, description (HTML, cleaned by ProductService), stock status,
+featured, status, category, artist, SEO fields, a cover image
 and an ordered gallery of images. As in the article editor, uploads are stored first, then the
 product is saved with their ids; if the save fails, the new uploads are discarded again.
 """
@@ -30,7 +30,6 @@ from app.service.catalog import (
     STOCK_STATUSES,
     ProductInput,
     ProductQuery,
-    parse_price,
 )
 from app.service.files.service import IMAGE, AttachmentInput
 from app.service.registry import ServiceRegistry
@@ -60,11 +59,11 @@ class ProductForm:
     sku: str = ""
     summary: str = ""
     description_html: str = ""
-    price: str = ""
     stock_status: str = IN_STOCK
     is_featured: bool = False
     status: str = DRAFT
     category: str = ""
+    artist: str = ""
     seo_title: str = ""
     seo_description: str = ""
     cover_url: str | None = None
@@ -81,11 +80,11 @@ class ProductForm:
             sku=product.sku or "",
             summary=product.summary,
             description_html=product.description_html,
-            price=f"{product.price:.2f}" if product.price is not None else "",
             stock_status=product.stock_status,
             is_featured=product.is_featured,
             status=product.status,
             category=product.category.slug if product.category else "",
+            artist=product.artist.slug if product.artist else "",
             seo_title=product.seo_title,
             seo_description=product.seo_description,
             cover_url=files.url(product.cover),
@@ -110,11 +109,11 @@ class ProductForm:
             sku=text(form, "sku", 64),
             summary=text(form, "summary", 500),
             description_html=_raw(form, "description_html", MAX_DESCRIPTION),
-            price=text(form, "price", 30),
             stock_status=text(form, "stock_status", 30) or IN_STOCK,
             is_featured=checked(form, "is_featured"),
             status=text(form, "status", 30) or DRAFT,
             category=text(form, "category", 200),
+            artist=text(form, "artist", 200),
             seo_title=text(form, "seo_title", 70),
             seo_description=text(form, "seo_description", 160),
             gallery=[
@@ -148,11 +147,13 @@ def product_list(
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     status: Annotated[str, Query(max_length=30)] = "",
     category: Annotated[str, Query(max_length=200)] = "",
+    artist: Annotated[str, Query(max_length=200)] = "",
     q: Annotated[str, Query(max_length=100)] = "",
 ) -> Response:
     query = ProductQuery(
         status=status if status in PRODUCT_STATUSES else None,
         category=category or None,
+        artist=artist or None,
         search=q or None,
         sort="created",
     )
@@ -165,10 +166,11 @@ def product_list(
         "pages": max(1, math.ceil(result.total / PER_PAGE)),
         "status": status,
         "category": category,
+        "artist": artist,
+        "artists": registry.artists.list_all(),
         "q": q,
         "statuses": PRODUCT_STATUSES,
         "categories": category_options(registry),
-        "currency": registry.products.currency(),
         "file_url": registry.files.url,
     }
     return render(request, caller, "admin/products/list.html", context)
@@ -228,7 +230,7 @@ def _editor(
         "statuses": PRODUCT_STATUSES,
         "stock_statuses": STOCK_STATUSES,
         "categories": category_options(registry),
-        "currency": registry.products.currency(),
+        "artists": registry.artists.list_all(),
         "new_slots": NEW_GALLERY_SLOTS,
         "limits": {IMAGE: registry.files.max_bytes(IMAGE) // (1024 * 1024)},
     }
@@ -292,10 +294,6 @@ def _store(
     """Upload, then save. Returns the product's slug, or the error after undoing the uploads."""
     if not values.name:
         return RuleViolationError("name_required")
-    try:
-        price = parse_price(values.price)
-    except AppError as exc:
-        return exc
     files = registry.files
     uploaded: list[uuid.UUID] = []
     email = caller.email or ""
@@ -315,11 +313,11 @@ def _store(
             "sku": values.sku or None,
             "summary": values.summary,
             "description_html": values.description_html,
-            "price": price,
             "stock_status": values.stock_status,
             "is_featured": values.is_featured,
             "status": values.status,
             "category": values.category or None,
+            "artist": values.artist or None,
             "seo_title": values.seo_title,
             "seo_description": values.seo_description,
             "gallery": gallery,

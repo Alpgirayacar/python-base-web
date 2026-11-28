@@ -1,20 +1,29 @@
 {% extends "base.html" %}
-{% from "partials/pager.html" import pager %}
-{% block title %}Ara · {{ app_name }}{% endblock %}
+{% from "web/_macros.html" import product_grid, pager, search_icon %}
+{% block title %}Search · Ataker Art House{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
-<h1>Ara</h1>
-<form method="get" action="/search" role="search">
-  <label for="q">Aranacak kelime</label>
-  <input id="q" name="q" type="search" value="{{ q }}" maxlength="100">
-  <button type="submit">Ara</button>
-</form>
-{% if q %}
-  {% if products %}
-  <h2>Products ({{ product_total }})</h2>
-  {% include "web/_product_items.html" %}
+<div class="wrap">
+  <header class="page-intro">
+    <h1>Search</h1>
+  </header>
+  <form method="get" action="/search" role="search" class="search-form">
+    <label for="q" class="visually-hidden">Search for a work, an artist or a story</label>
+    <input id="q" name="q" type="search" value="{{ q }}" maxlength="100" placeholder="A work, an artist or a story">
+    <button type="submit">{{ search_icon() }}<span class="visually-hidden">Search</span></button>
+  </form>
+  {% if q %}
+    <section aria-labelledby="found-works">
+      <div class="section-head"><h2 id="found-works">Works</h2><p class="count">{{ product_total }} found</p></div>
+      {{ product_grid(products, file_url, "No works match “" ~ q ~ "”.") }}
+    </section>
+    {% if articles %}
+    <section class="section" aria-labelledby="found-stories">
+      <div class="section-head"><h2 id="found-stories">Journal</h2></div>
+      {% include "web/_article_items.html" %}
+      {{ pager(page, pages, "/search", "&q=" ~ (q | urlencode)) }}
+    </section>
+    {% endif %}
   {% endif %}
-  {% include "web/_article_items.html" %}
-  {{ pager(page, pages, "/search", "&q=" ~ (q | urlencode)) }}
-{% endif %}
+</div>
 {% endblock %}

@@ -2,7 +2,8 @@
 
 Şablonun içerik modeli büyük şablonla (`python-base-big-layered`) aynıdır; şema `migrations/0001`'dir,
 `0002` yalnızca oturumları değiştirir, `0003` Cloudflare'in günlük sayılarını tutan tabloyu ekler,
-`0004` ürün kataloğunu ekler (spec 0003).
+`0004` ürün kataloğunu ekler (spec 0003), `0005` sanatçıları ekler ve fiyat sütununu kaldırır
+(spec 0004).
 
 ## Varlıklar
 
@@ -14,7 +15,8 @@
 | Kategori | `categories` | ağaç (parent), sıra, açıklama |
 | Etiket | `tags` | |
 | Yazar | `authors` | ad, unvan, biyografi, fotoğraf |
-| Ürün (Product) | `products` | ad, slug, SKU (isteğe bağlı, benzersiz), kısa açıklama, açıklama (temiz HTML), fiyat (boş = "fiyat sorunuz"), stok durumu, öne çıkan, durum, yayın zamanı, kategori, kapak, SEO alanları (spec 0003) |
+| Ürün (Product) | `products` | ad, slug, SKU (isteğe bağlı, benzersiz), kısa açıklama, açıklama (temiz HTML), stok durumu, öne çıkan, durum, yayın zamanı, kategori, sanatçı, kapak, SEO alanları (spec 0003, 0004; fiyat yok) |
+| Sanatçı (Artist) | `artists` | ad, unvan, biyografi, fotoğraf; yazarlar gibi (spec 0004) |
 | Saklanan dosya | `stored_files` | rastgele anahtar, tür (image/audio/document), içerik türü, boyut, sha256, görünen ad |
 | Dosya eki | `file_attachments` | bir sahibin (yazı / ürün) bir roldeki (yazıda document, üründe gallery) sıralı, başlıklı dosyaları |
 | Yazı okunması | `article_views` | 24 saatlik tekilleştirme (ziyaretçi hash'i) |
@@ -41,18 +43,20 @@
 - Sitede yalnızca yayındaki yazılar görünür; taslak "bulunamadı"dır.
 - Okunma, ziyaretçi başına 24 saatte bir sayılır; botlar sayılmaz.
 
-**Ürünler (spec 0003)** — sepet, sipariş ve ödeme yoktur; ziyaretçi ürün sayfasındaki "Contact us
+**Ürünler (spec 0003, 0004)** — sepet, sipariş, ödeme ve fiyat yoktur; ziyaretçi ürün sayfasındaki "Contact us
 about this product" ile iletişim formunu ürün seçili açar (`/contact?product=<slug>`).
 - Açıklama her kayıtta `HtmlSanitizer` ile temizlenir; kısa açıklama boşsa açıklamadan üretilir.
-- Fiyat isteğe bağlıdır (boş = "fiyat sorunuz"), eksi olamaz, en çok iki ondalık; para birimi
-  `shop.currency` site ayarıdır (varsayılan USD). Panel "1250", "1250,50", "1.250,50", "1,250.50"
-  yazımlarını okur. Fiyata göre sıralamada fiyatsız ürünler her iki yönde de sondadır.
+- Fiyat tutulmaz ve hiçbir yerde gösterilmez (spec 0004; migration `0005` sütunu kaldırır).
+  Sıralama: yeni eklenen, A-Z, Z-A.
 - SKU isteğe bağlıdır, verilirse benzersizdir. Stok durumu `in_stock` / `out_of_stock` / `on_request`.
 - Yayınlamak ve silmek yazılardaki gibidir (yalnızca taslak silinir); yayındaki ürünün slug'ı
   değişirse `/products/<eski>` → `/products/<yeni>` 301 yazılır.
 - Kapak tek görsel; galeri sıralı görsel listesi. Yerine konan ya da kaldırılan görsel silinir.
 - Kategori süzgeci alt kategorileri de kapsar. Sitede yalnızca yayındaki ürünler görünür.
 - İletişim formuna gelen ürün slug'ı yayında değilse ya da yoksa yok sayılır (genel mesaj olur).
+- Bir ürünün (eserin) isteğe bağlı tek bir sanatçısı vardır (spec 0004). Eseri olan sanatçı
+  silinemez. Katalog sanatçıya göre süzülür, arama sanatçı adında da arar. `/artists` yalnızca
+  yayında eseri olan sanatçıları listeler.
 
 **Belgeden içe aktarma** — DOCX/PDF (en fazla 20 MB, PDF en çok 300 sayfa): DOCX'in "Title" stili
 başlık olur, Heading 1/2/3 → h2/h3/h4, Quote → blockquote; resimler atılır; metin temizlenir ve editöre

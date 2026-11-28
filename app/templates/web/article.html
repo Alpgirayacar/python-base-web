@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ article.seo_title or article.title }} · {{ app_name }}{% endblock %}
+{% block title %}{{ article.seo_title or article.title }} · Ataker Art House{% endblock %}
 {% block meta %}
   <meta name="description" content="{{ article.seo_description or article.summary }}">
   <link rel="canonical" href="{{ public_base_url }}{{ article_prefix }}/{{ article.slug }}">
@@ -8,43 +8,45 @@
   {% if article.cover %}<meta property="og:image" content="{{ file_url(article.cover) }}">{% endif %}
 {% endblock %}
 {% block content %}
-<article>
-  <header>
-    <h1>{{ article.title }}</h1>
-    {% if article.published_at %}<time datetime="{{ article.published_at.isoformat() }}">{{ article.published_at.strftime("%d.%m.%Y") }}</time>{% endif %}
-    {% if article.authors %}
-    <p>Yazar:
-      {% for author in article.authors %}{{ author.name }}{% if not loop.last %}, {% endif %}{% endfor %}
-    </p>
+<div class="wrap">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ article_prefix }}">Journal</a>
+    {% if article.category %}<span aria-hidden="true">/</span><a href="/categories/{{ article.category.slug }}">{{ article.category.name }}</a>{% endif %}
+  </nav>
+  <article>
+    <header class="article-head article">
+      <h1>{{ article.title }}</h1>
+      <p class="article-meta">
+        {% if article.published_at %}<time datetime="{{ article.published_at.isoformat() }}">{{ local(article.published_at).strftime("%d %B %Y") }}</time>{% endif %}
+        {% if article.authors %} · By {% for author in article.authors %}{{ author.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+      </p>
+    </header>
+    {% if article.cover %}
+    <img class="article-cover" src="{{ file_url(article.cover) }}" alt="" width="{{ article.cover.width }}" height="{{ article.cover.height }}">
     {% endif %}
-    {% if article.category %}<p>Kategori: <a href="/categories/{{ article.category.slug }}">{{ article.category.name }}</a></p>{% endif %}
-    <p>{{ views }} okunma</p>
-  </header>
-  {% if article.cover %}
-  <img src="{{ file_url(article.cover) }}" alt="" width="{{ article.cover.width }}" height="{{ article.cover.height }}">
-  {% endif %}
-  {% if article.audio %}
-  <audio controls preload="none" src="{{ file_url(article.audio) }}" data-track="audio-play"></audio>
-  {% endif %}
-  <div>
-    {# The ONLY |safe in the project: body_html was cleaned by HtmlSanitizer (app.service.text)
-       before it was stored, so only allow-listed tags and attributes can be here. #}
-    {{ article.body_html | safe }}
-  </div>
-  {% if documents %}
-  <section aria-labelledby="documents">
-    <h2 id="documents">Belgeler</h2>
-    <ul>
-      {% for link in documents %}
-      <li><a href="{{ file_url(link.file) }}" download data-track="document-download">{{ link.title or link.file.original_name }}</a></li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endif %}
-  {% if article.tags %}
-  <p>Etiketler:
-    {% for tag in article.tags %}<a href="/tags/{{ tag.slug }}">{{ tag.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
-  </p>
-  {% endif %}
-</article>
+    <div class="article">
+      {% if article.audio %}
+      <audio controls preload="none" src="{{ file_url(article.audio) }}" data-track="audio-play"></audio>
+      {% endif %}
+      <div class="prose">
+        {# body_html was cleaned by HtmlSanitizer (app.service.text) before it was stored, so only
+           allow-listed tags and attributes can be here. #}
+        {{ article.body_html | safe }}
+      </div>
+      {% if documents %}
+      <section aria-labelledby="documents">
+        <h2 id="documents">Downloads</h2>
+        <ul>
+          {% for link in documents %}
+          <li><a href="{{ file_url(link.file) }}" download data-track="document-download">{{ link.title or link.file.original_name }}</a></li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+      {% if article.tags %}
+      <p class="tags">{% for tag in article.tags %}<a class="chip" href="/tags/{{ tag.slug }}">{{ tag.name }}</a>{% endfor %}</p>
+      {% endif %}
+    </div>
+  </article>
+</div>
 {% endblock %}

@@ -34,7 +34,7 @@ from app.service.site import (
     RedirectService,
     SettingsService,
 )
-from app.service.taxonomy import AuthorService, CategoryService, TagService
+from app.service.taxonomy import ArtistService, AuthorService, CategoryService, TagService
 from app.service.text import HtmlSanitizer, SlugGenerator
 from app.service.users import UserService
 
@@ -92,6 +92,10 @@ class ServiceRegistry:
     @cached_property
     def authors(self) -> AuthorService:
         return AuthorService(self.uow, self._deps.slugs, self.files)
+
+    @cached_property
+    def artists(self) -> ArtistService:
+        return ArtistService(self.uow, self._deps.slugs, self.files)
 
     @cached_property
     def articles(self) -> ArticleService:

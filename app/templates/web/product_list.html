@@ -1,31 +1,71 @@
 {% extends "base.html" %}
-{% from "partials/pager.html" import pager %}
-{#- Spec 0003 placeholder; the real design comes with the owner's frontend steps. -#}
-{% set heading = category.name if category else "Products" %}
-{% set sort_labels = {"newest": "Newest", "price_asc": "Price: low to high", "price_desc": "Price: high to low", "name": "Name"} %}
-{% set stock_labels = {"in_stock": "In stock", "out_of_stock": "Out of stock", "on_request": "On request"} %}
-{% block title %}{{ heading }} · {{ app_name }}{% endblock %}
+{% from "web/_macros.html" import product_grid, pager %}
+{% set heading = artist.name if artist else (category.name if category else "Art") %}
+{% set sort_labels = {"newest": "New in", "name": "A–Z", "name_desc": "Z–A"} %}
+{% set stock_labels = {"in_stock": "Available", "out_of_stock": "Sold", "on_request": "On request"} %}
+{% set keep = "&category=" ~ ((category.slug if category else "") | urlencode) ~ "&artist=" ~ ((artist.slug if artist else "") | urlencode) ~ "&stock=" ~ (stock | urlencode) ~ "&sort=" ~ (sort | urlencode) %}
+{% block title %}{{ heading }} · Ataker Art House{% endblock %}
+{% block meta %}<meta name="description" content="{{ category.description if category and category.description else 'Original works by contemporary artists, available to enquire about.' }}">{% endblock %}
 {% block content %}
-<h1>{{ heading }}</h1>
-{% if category and category.description %}<p>{{ category.description }}</p>{% endif %}
-<form method="get" action="{{ product_prefix }}">
-  <label for="category">Category</label>
-  <select id="category" name="category">
-    <option value="">All</option>
-    {% for item in categories %}<option value="{{ item.slug }}" {% if category and item.slug == category.slug %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
-  </select>
-  <label for="stock">Availability</label>
-  <select id="stock" name="stock">
-    <option value="">All</option>
-    {% for value in stock_statuses %}<option value="{{ value }}" {% if value == stock %}selected{% endif %}>{{ stock_labels[value] }}</option>{% endfor %}
-  </select>
-  <label for="sort">Sort by</label>
-  <select id="sort" name="sort">
-    {% for value in sorts %}<option value="{{ value }}" {% if value == sort %}selected{% endif %}>{{ sort_labels[value] }}</option>{% endfor %}
-  </select>
-  <button type="submit">Apply</button>
-</form>
-<p>{{ total }} products</p>
-{% include "web/_product_items.html" %}
-{{ pager(page, pages, product_prefix, "&category=" ~ ((category.slug if category else "") | urlencode) ~ "&stock=" ~ (stock | urlencode) ~ "&sort=" ~ (sort | urlencode)) }}
+<div class="wrap">
+  <header class="page-intro">
+    <h1>{{ heading }}</h1>
+    {% if category and category.description %}<p>{{ category.description }}</p>
+    {% elif not artist %}<p>Original paintings, works on paper and photography. See something you love? Every work can be enquired about directly.</p>{% endif %}
+  </header>
+
+  <div class="toolbar">
+    <details class="filters"{% if category or artist or stock %} open{% endif %}>
+      <summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter</summary>
+      <form method="get" action="{{ product_prefix }}" class="filter-panel">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <div>
+          <label for="f-category">Collection</label>
+          <select id="f-category" name="category">
+            <option value="">All</option>
+            {% for item in categories %}<option value="{{ item.slug }}" {% if category and item.slug == category.slug %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="f-artist">Artist</label>
+          <select id="f-artist" name="artist">
+            <option value="">All</option>
+            {% for item in artists %}<option value="{{ item.slug }}" {% if artist and item.slug == artist.slug %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="f-stock">Availability</label>
+          <select id="f-stock" name="stock">
+            <option value="">All</option>
+            {% for value in stock_statuses %}<option value="{{ value }}" {% if value == stock %}selected{% endif %}>{{ stock_labels[value] }}</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit">Apply</button>
+      </form>
+    </details>
+    <p class="count">{{ total }} {{ "work" if total == 1 else "works" }}</p>
+    <form method="get" action="{{ product_prefix }}" class="inline-select" data-autosubmit>
+      {% if category %}<input type="hidden" name="category" value="{{ category.slug }}">{% endif %}
+      {% if artist %}<input type="hidden" name="artist" value="{{ artist.slug }}">{% endif %}
+      {% if stock %}<input type="hidden" name="stock" value="{{ stock }}">{% endif %}
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        {% for value in sorts %}<option value="{{ value }}" {% if value == sort %}selected{% endif %}>{{ sort_labels[value] }}</option>{% endfor %}
+      </select>
+      <button type="submit" data-autosubmit-button>Sort</button>
+    </form>
+  </div>
+
+  {% if category or artist or stock %}
+  <div class="active-filters">
+    {% if category %}<span class="chip">{{ category.name }}</span>{% endif %}
+    {% if artist %}<span class="chip">{{ artist.name }}</span>{% endif %}
+    {% if stock %}<span class="chip">{{ stock_labels[stock] }}</span>{% endif %}
+    <a class="chip" href="{{ product_prefix }}?sort={{ sort }}">Clear all ✕</a>
+  </div>
+  {% endif %}
+
+  {{ product_grid(products, file_url, "No works match these filters.") }}
+  {{ pager(page, pages, product_prefix, keep) }}
+</div>
 {% endblock %}

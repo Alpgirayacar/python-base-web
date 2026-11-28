@@ -1,6 +1,7 @@
-"""Categories, tags and authors: one list page (with a create form), one edit page, delete.
+"""Categories, tags, authors and artists (spec 0004): one list page (with a create form), one
+edit page, delete.
 
-The three share their routes (`/admin/<kind>...`); each kind names its fields. A failed change
+The four share their routes (`/admin/<kind>...`); each kind names its fields. A failed change
 goes back to the page it came from with ?error=<code> (post/redirect/get).
 """
 
@@ -62,6 +63,8 @@ KINDS = {
     "categories": Kind("categories", _category_fields, lambda r: r.categories),
     "tags": Kind("tags", _tag_fields, lambda r: r.tags),
     "authors": Kind("authors", _author_fields, lambda r: r.authors, has_avatar=True),
+    # Spec 0004: artists have the same fields as authors.
+    "artists": Kind("artists", _author_fields, lambda r: r.artists, has_avatar=True),
 }
 assert tuple(KINDS) == TAXONOMIES  # noqa: S101 (the permission table names the same kinds)
 

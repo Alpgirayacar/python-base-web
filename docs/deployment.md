@@ -87,7 +87,7 @@ docker compose -f docker-compose.prod.yaml logs --tail 30 app
 ```bash
 sudo cp deploy/nginx/site.conf /etc/nginx/sites-available/atakerarthouse.com    # alan adını ve yolları düzeltin
 sudo ln -s /etc/nginx/sites-available/atakerarthouse.com /etc/nginx/sites-enabled/
-sudo certbot --nginx -d atakerarthouse.com                                       # ilk kez
+sudo certbot --nginx -d atakerarthouse.com -d www.atakerarthouse.com            # ilk kez
 sudo nginx -t && sudo nginx -s reload
 ```
 
@@ -95,6 +95,7 @@ Kontrol:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://atakerarthouse.com/                     # 200
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://www.atakerarthouse.com/  # 301 -> https://atakerarthouse.com/
 curl -s -o /dev/null -w '%{http_code}\n' https://atakerarthouse.com/admin/login          # 200
 curl -sI https://atakerarthouse.com/ | grep -i strict-transport                          # HSTS var
 curl -s -o /dev/null -w '%{http_code}\n' https://atakerarthouse.com/media/               # 404 (liste kapalı)
@@ -103,6 +104,9 @@ curl -s -o /dev/null -w '%{http_code}\n' -X PUT https://atakerarthouse.com/media
 ```
 
 ## 6 · Dışarıdaki ayarlar
+
+- DNS: `atakerarthouse.com` ve `www.atakerarthouse.com` için A (ve varsa AAAA) kaydı sunucuya;
+  certbot'tan önce yayılmış olmalı.
 
 - Google Cloud Console → OAuth istemcisi → Authorized redirect URIs:
   `https://atakerarthouse.com/admin/auth/google/callback`; onay ekranı **Published**.

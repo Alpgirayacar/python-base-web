@@ -4,19 +4,19 @@ Rules:
   There is no cart and no payment: a product is shown, and visitors ask about it through the
   contact form ("Contact us about this product").
   The description is cleaned with the allow-list on every save; an empty summary is made from it.
-  The price is optional (None = "price on request"), never negative, at most two decimals.
+  Spec 0004: there are no prices; a visitor enquires about a work.
   The SKU is optional and unique. The stock status is one of STOCK_STATES.
   Publishing sets the publication time if there is none. Only drafts may be deleted.
   Changing the slug of a published product writes a redirect from the old address (one hop).
   The cover is one image; the gallery is an ordered list of images. A replaced or removed image
   is released (its row and its bytes go).
   A category filter covers the category and every category below it.
+  Spec 0004: a product may have one artist; the artist filter and the search use it.
 """
 
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.clock import Clock
@@ -24,8 +24,6 @@ from app.core.errors import ConflictError, NotFoundError, RuleViolationError
 from app.core.pagination import Page, PageRequest
 from app.models.base import STATUS_DRAFT, STATUS_PUBLISHED, STATUSES
 from app.models.catalog import (
-    MAX_PRICE,
-    PRICE_SCALE,
     SKU_MAX_LENGTH,
     STOCK_IN,
     STOCK_ON_REQUEST,
@@ -47,51 +45,18 @@ IN_STOCK = STOCK_IN
 OUT_OF_STOCK = STOCK_OUT
 ON_REQUEST = STOCK_ON_REQUEST
 STOCK_STATUSES = STOCK_STATES
-PRODUCT_SORTS: tuple[ProductSort, ...] = ("newest", "price_asc", "price_desc", "name")
+PRODUCT_SORTS: tuple[ProductSort, ...] = ("newest", "name", "name_desc")
 
 PRODUCT_PATH_PREFIX = "/products"
 AUTO_SUMMARY_LENGTH = 300
-CURRENCY_SETTING = "shop.currency"
-DEFAULT_CURRENCY = "USD"
 RELATED_COUNT = 4
-
-
-def parse_price(text: str) -> Decimal | None:
-    """A price typed by a person: "" -> None; "1234.5", "1234,50", "1.234,50", "1,234.50" ->
-    Decimal. Raises RuleViolationError("price_invalid") for anything else."""
-    cleaned = text.strip().replace(" ", "")
-    if not cleaned:
-        return None
-    if "," in cleaned and "." in cleaned:
-        # The separator that comes last is the decimal one; the other groups thousands.
-        if cleaned.rfind(",") > cleaned.rfind("."):
-            cleaned = cleaned.replace(".", "").replace(",", ".")
-        else:
-            cleaned = cleaned.replace(",", "")
-    else:
-        cleaned = cleaned.replace(",", ".")
-    try:
-        value = Decimal(cleaned)
-    except InvalidOperation:
-        raise RuleViolationError("price_invalid") from None
-    return _checked_price(value)
-
-
-def _checked_price(value: Decimal | None) -> Decimal | None:
-    if value is None:
-        return None
-    if not value.is_finite() or value < 0 or value > MAX_PRICE:
-        raise RuleViolationError("price_invalid")
-    exponent = value.as_tuple().exponent
-    if isinstance(exponent, int) and exponent < -PRICE_SCALE:
-        raise RuleViolationError("price_invalid", "at most two decimals")
-    return value.quantize(Decimal(1).scaleb(-PRICE_SCALE))
 
 
 @dataclass(frozen=True)
 class ProductQuery:
     status: str | None = None
     category: str | None = None
+    artist: str | None = None
     stock_status: str | None = None
     featured_only: bool = False
     search: str | None = None
@@ -105,7 +70,6 @@ class ProductInput:
     slug: str | None = None
     sku: str | None = None
     summary: str = ""
-    price: Decimal | None = None
     stock_status: str = STOCK_IN
     is_featured: bool = False
     seo_title: str = ""
@@ -113,6 +77,7 @@ class ProductInput:
     status: str = STATUS_DRAFT
     published_at: datetime | None = None
     category: str | None = None
+    artist: str | None = None
     cover_file_id: uuid.UUID | None = None
     gallery: list[AttachmentInput] = field(default_factory=list)
 
@@ -148,10 +113,17 @@ class ProductService:
             if category is None:
                 return Page([], 0, page.limit, page.offset)
             category_ids = self._uow.categories.subtree_ids(category.id)
+        artist_id = None
+        if query.artist:
+            artist = self._uow.artists.by_slug(query.artist)
+            if artist is None:
+                return Page([], 0, page.limit, page.offset)
+            artist_id = artist.id
         criteria = ProductFilter(
             status=query.status if query.status in STATUSES else None,
             published_only=published_only,
             category_ids=tuple(category_ids),
+            artist_id=artist_id,
             stock_status=query.stock_status if query.stock_status in STOCK_STATES else None,
             featured_only=query.featured_only,
             search=(query.search or "").strip()[:100] or None,
@@ -181,12 +153,6 @@ class ProductService:
             published_only=True, category_ids=(product.category_id,), exclude_id=product.id
         )
         return self._uow.products.search(criteria, PageRequest(count, 0)).items
-
-    def currency(self) -> str:
-        """The currency code prices are shown in (site setting "shop.currency")."""
-        setting = self._uow.settings.by_key(CURRENCY_SETTING)
-        value = setting.value if setting is not None else None
-        return value.strip()[:10] if isinstance(value, str) and value.strip() else DEFAULT_CURRENCY
 
     # --- writing ---------------------------------------------------------------
 
@@ -239,8 +205,6 @@ class ProductService:
             product.summary = str(data["summary"]).strip()[:SUMMARY_MAX_LENGTH]
         if not product.summary:
             product.summary = summarize(product.description_html, AUTO_SUMMARY_LENGTH)
-        if "price" in data:
-            product.price = _checked_price(data["price"])
         if data.get("stock_status") is not None:
             if data["stock_status"] not in STOCK_STATES:
                 raise RuleViolationError("stock_status_invalid")
@@ -253,6 +217,8 @@ class ProductService:
             self._set_status(product, data["status"])
         if "category" in data:
             product.category = self._category(data["category"]) if data["category"] else None
+        if "artist" in data:
+            product.artist = self._artist(data["artist"]) if data["artist"] else None
         self._uow.session.flush()
         if "cover_file_id" in data:
             product.cover_file_id = self._swap(product.cover_file_id, data["cover_file_id"])
@@ -292,6 +258,12 @@ class ProductService:
         found = self._uow.categories.by_slug(slug)
         if found is None:
             raise RuleViolationError("category_unknown", f"category '{slug}' does not exist")
+        return found
+
+    def _artist(self, slug: str) -> Any:
+        found = self._uow.artists.by_slug(slug)
+        if found is None:
+            raise RuleViolationError("artist_unknown", f"artist '{slug}' does not exist")
         return found
 
     def _sku_for(self, wanted: object, product_id: int | None) -> str | None:

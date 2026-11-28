@@ -1,10 +1,13 @@
 {% extends "base.html" %}
-{% from "partials/messages.html" import message %}
-{% block title %}{{ status }} · {{ app_name }}{% endblock %}
+{% from "partials/messages_en.html" import message %}
+{% block title %}{{ status }} · Ataker Art House{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
-<h1>{% if status == 404 %}Sayfa bulunamadı{% elif status >= 500 %}Bir hata oluştu{% else %}İstek tamamlanamadı{% endif %}</h1>
-<p>{{ message(code) }}</p>
-{% if request_id and status >= 500 %}<p>Hata kodu: <code>{{ request_id }}</code></p>{% endif %}
-<p><a href="/">Ana sayfaya dön</a></p>
+<div class="wrap error-page">
+  <p class="eyebrow">{{ status }}</p>
+  <h1>{% if status == 404 %}Page not found{% elif status >= 500 %}Something went wrong{% else %}We couldn't complete that{% endif %}</h1>
+  <p>{{ message(code) }}</p>
+  {% if request_id and status >= 500 %}<p class="muted">Reference: <code>{{ request_id }}</code></p>{% endif %}
+  <p><a class="btn" href="/">Back to the home page</a></p>
+</div>
 {% endblock %}

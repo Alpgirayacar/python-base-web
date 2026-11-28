@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "web/_macros.html" import artist_photo %}
+{% block title %}Artists · Ataker Art House{% endblock %}
+{% block content %}
+<div class="wrap">
+  <header class="page-intro">
+    <h1>Artists</h1>
+    <p>The painters, printmakers and photographers whose work we show.</p>
+  </header>
+  {% if artists %}
+  <ul class="artist-grid">
+    {% for artist in artists %}
+    <li class="artist-card"><a href="/artists/{{ artist.slug }}">{{ artist_photo(artist, file_url) }}<span class="name">{{ artist.name }}</span>{% if artist.title %}<span class="role">{{ artist.title }}</span>{% endif %}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-state">Artists will be introduced here soon.</p>
+  {% endif %}
+</div>
+{% endblock %}

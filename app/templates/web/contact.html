@@ -1,44 +1,66 @@
 {% extends "base.html" %}
-{% from "partials/messages.html" import message %}
-{% block title %}İletişim · {{ app_name }}{% endblock %}
+{% from "partials/messages_en.html" import message %}
+{% block title %}{{ "Enquire" if product else "Contact" }} · Ataker Art House{% endblock %}
 {% block head %}
   {% if turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
 {% endblock %}
 {% block content %}
-<h1>İletişim</h1>
-{% if sent %}
-<p role="status">Mesajınız alındı. Teşekkür ederiz.</p>
-{% else %}
-{% if error %}<p role="alert">{{ message(error) }}</p>{% endif %}
-<form method="post" action="/contact">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  {% if product %}
-  <input type="hidden" name="product" value="{{ product.slug }}">
-  <p>About: <a href="{{ product_prefix }}/{{ product.slug }}">{{ product.name }}</a></p>
-  {% endif %}
-  <p>
-    <label for="name">Adınız</label>
-    <input id="name" name="name" required maxlength="200" value="{{ values.name }}" autocomplete="name">
-  </p>
-  <p>
-    <label for="email">E-posta</label>
-    <input id="email" name="email" type="email" required maxlength="320" value="{{ values.email }}" autocomplete="email">
-  </p>
-  <p>
-    <label for="subject">Konu</label>
-    <input id="subject" name="subject" maxlength="200" value="{{ values.subject }}">
-  </p>
-  <p>
-    <label for="body">Mesajınız</label>
-    <textarea id="body" name="body" required maxlength="5000" rows="8">{{ values.body }}</textarea>
-  </p>
-  {# Honeypot: hidden from people (site.css .hp, aria-hidden), bots fill it in. #}
-  <p class="hp" aria-hidden="true">
-    <label for="website">Web sitesi</label>
-    <input id="website" name="website" tabindex="-1" autocomplete="off">
-  </p>
-  {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
-  <button type="submit">Gönder</button>
-</form>
-{% endif %}
+<div class="wrap">
+  <div class="contact-layout">
+    <div>
+      <h1>{{ "Enquire about this work" if product else "Contact us" }}</h1>
+      <p class="lead">Questions about a work, framing, delivery or a visit? Write to us and we'll reply personally, usually within two working days.</p>
+      <p class="muted">Tell us which piece caught your eye and we'll arrange everything with you directly.</p>
+    </div>
+    <div>
+      {% if sent %}
+      <div class="success" role="status">
+        <h2>Thank you</h2>
+        <p>Your message has been sent. We'll be in touch soon.</p>
+        <a class="link-arrow" href="{{ product_prefix }}">Continue browsing</a>
+      </div>
+      {% else %}
+      {% if error %}<p class="alert" role="alert">{{ message(error) }}</p>{% endif %}
+      <form method="post" action="/contact" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if product %}
+        <input type="hidden" name="product" value="{{ product.slug }}">
+        <div class="about-work">
+          {% if product.cover %}<img src="{{ file_url(product.cover) }}" alt="">{% endif %}
+          <div>
+            <p class="eyebrow">About</p>
+            <p><a href="{{ product_prefix }}/{{ product.slug }}">{{ product.name }}</a>{% if product.artist %} by {{ product.artist.name }}{% endif %}</p>
+          </div>
+        </div>
+        {% endif %}
+        <div class="form-row">
+          <div>
+            <label for="name">Name</label>
+            <input id="name" name="name" required maxlength="200" value="{{ values.name }}" autocomplete="name">
+          </div>
+          <div>
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" required maxlength="320" value="{{ values.email }}" autocomplete="email">
+          </div>
+        </div>
+        <div>
+          <label for="subject">Subject</label>
+          <input id="subject" name="subject" maxlength="200" value="{{ values.subject }}">
+        </div>
+        <div>
+          <label for="body">Message</label>
+          <textarea id="body" name="body" required maxlength="5000" rows="7">{{ values.body }}</textarea>
+        </div>
+        {# Honeypot: hidden from people (site.css .hp, aria-hidden), bots fill it in. #}
+        <p class="hp" aria-hidden="true">
+          <label for="website">Website</label>
+          <input id="website" name="website" tabindex="-1" autocomplete="off">
+        </p>
+        {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
+        <div><button type="submit">Send message</button></div>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
 {% endblock %}

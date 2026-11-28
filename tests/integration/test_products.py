@@ -27,7 +27,6 @@ def _product(admin: Browser, path: str = "/admin/products", **fields: object):  
         "sku": "LMP-001",
         "summary": "",
         "description_html": "<p>Warm light <script>alert(1)</script>for reading.</p>",
-        "price": "1.250,50",
         "stock_status": "in_stock",
         "is_featured": "1",
         "status": "published",
@@ -58,14 +57,14 @@ def test_product_with_cover_and_gallery_is_published(site: Site, engine: Engine)
     assert len(_images(site)) == 3
     with engine.connect() as connection:
         row = connection.execute(
-            text("SELECT price, sku, stock_status, is_featured, summary FROM products")
+            text("SELECT sku, stock_status, is_featured, summary FROM products")
         ).one()
-    assert str(row.price) == "1250.50" and row.sku == "LMP-001"
+    assert row.sku == "LMP-001"
     assert row.stock_status == "in_stock" and row.is_featured is True
     assert row.summary == "Warm light for reading."  # made from the cleaned description
 
     listing = admin.page("/admin/products")
-    assert "Brass Lamp" in listing and "LMP-001" in listing and "1250.50 USD" in listing
+    assert "Brass Lamp" in listing and "LMP-001" in listing
 
     visitor = site.browser()
     page = visitor.get("/products/brass-lamp")
@@ -73,8 +72,10 @@ def test_product_with_cover_and_gallery_is_published(site: Site, engine: Engine)
     html = page.text
     assert "<h1>Brass Lamp</h1>" in html
     assert "<script>alert" not in html  # cleaned by HtmlSanitizer
-    assert "1250.50 USD" in html and "In stock" in html and "SKU: LMP-001" in html
-    assert html.count(f'src="{MEDIA_BASE}/image/') == 3  # cover + two gallery images
+    assert "Available" in html and "SKU: LMP-001" in html
+    assert "$" not in html and "price" not in html.lower()  # spec 0004: no prices
+    # cover + two gallery images (the main frame and the thumbnails repeat them)
+    assert len(set(re.findall(f'src="({MEDIA_BASE}/image/[^"]+)"', html))) == 3
     assert html.index('alt="Side view"') < html.index('alt="Top view"')
     assert 'href="/contact?product=brass-lamp"' in html
     assert 'data-track="product-contact"' in html
@@ -89,18 +90,18 @@ def test_product_with_cover_and_gallery_is_published(site: Site, engine: Engine)
     assert "/products/brass-lamp" in visitor.get("/sitemap.xml").text
 
 
-def test_price_on_request_filters_and_sorting(site: Site) -> None:
-    """CB-1, CB-3: no price = "Price on request", last when sorting by price."""
+def test_stock_filter_and_sorting(site: Site) -> None:
+    """Spec 0003 CB-3; spec 0004: sorting by name both ways, no price sorting."""
     admin = site.superadmin()
     admin.page("/admin/products/new")
-    for name, price, stock in [
-        ("Cheap Chair", "10", "in_stock"),
-        ("Grand Table", "900", "out_of_stock"),
-        ("Custom Sofa", "", "on_request"),
+    for name, stock in [
+        ("Cheap Chair", "in_stock"),
+        ("Grand Table", "out_of_stock"),
+        ("Custom Sofa", "on_request"),
     ]:
         saved = admin.post(
             "/admin/products",
-            {"name": name, "price": price, "stock_status": stock, "status": "published"},
+            {"name": name, "stock_status": stock, "status": "published"},
         )
         assert saved.status_code == 303, saved.text
     visitor = site.browser()
@@ -109,13 +110,12 @@ def test_price_on_request_filters_and_sorting(site: Site) -> None:
         html = visitor.get("/products" + query).text
         return re.findall(r'href="/products/([a-z-]+)"', html)
 
-    assert order("?sort=price_asc") == ["cheap-chair", "grand-table", "custom-sofa"]
-    assert order("?sort=price_desc") == ["grand-table", "cheap-chair", "custom-sofa"]
     assert order("?sort=name") == ["cheap-chair", "custom-sofa", "grand-table"]
     assert order("?stock=out_of_stock") == ["grand-table"]
-    assert order("?sort=nonsense&stock=nonsense") != []  # unknown values fall back
+    assert order("?sort=price_asc&stock=nonsense") != []  # unknown values fall back
     sofa = visitor.get("/products/custom-sofa").text
-    assert "Price on request" in sofa and "Availability on request" in sofa
+    assert "Availability on request" in sofa and "Price" not in sofa
+    assert order("?sort=name_desc") == ["grand-table", "custom-sofa", "cheap-chair"]
 
 
 def test_draft_product_is_not_found_and_only_drafts_are_deleted(site: Site) -> None:
@@ -128,7 +128,7 @@ def test_draft_product_is_not_found_and_only_drafts_are_deleted(site: Site) -> N
     )
     visitor = site.browser()
     assert visitor.get("/products/hidden").status_code == 404
-    assert "hidden" not in visitor.get("/products").text
+    assert 'href="/products/hidden"' not in visitor.get("/products").text
     admin.page("/admin/products/shown/edit")
     refused = admin.post("/admin/products/shown/delete")
     assert refused.headers["location"] == "/admin/products/shown/edit?error=product_published"
@@ -138,22 +138,16 @@ def test_draft_product_is_not_found_and_only_drafts_are_deleted(site: Site) -> N
 
 
 def test_invalid_input_keeps_the_form_and_discards_uploads(site: Site) -> None:
-    """CB-2: bad price, taken SKU, unknown category."""
+    """CB-2: taken SKU, unknown category."""
     admin = site.superadmin()
     admin.page("/admin/products/new")
     assert admin.post("/admin/products", {"name": "First", "sku": "A-1"}).status_code == 303
-    bad_price = admin.post(
-        "/admin/products",
-        {"name": "Second", "price": "-3"},
-        files=[("cover_file", ("cover.jpg", jpeg()))],
-    )
-    assert bad_price.status_code == 422 and 'value="Second"' in bad_price.text
     taken = admin.post(
         "/admin/products",
         {"name": "Second", "sku": "A-1"},
         files=[("cover_file", ("cover.jpg", jpeg()))],
     )
-    assert taken.status_code == 422
+    assert taken.status_code == 422 and 'value="Second"' in taken.text
     unknown = admin.post(
         "/admin/products",
         {"name": "Second", "category": "missing"},
@@ -177,7 +171,6 @@ def test_gallery_order_removal_and_cover_replacement(site: Site, engine: Engine)
         {
             "name": "Brass Lamp",
             "status": "published",
-            "price": "1250.50",
             "gallery_id": [side, top],
             "gallery_title": ["Side view", "Top view"],
             f"gallery_order:{side}": "2",
@@ -204,9 +197,6 @@ def test_gallery_order_removal_and_cover_replacement(site: Site, engine: Engine)
     )
     assert removed.status_code == 303
     assert len(_images(site)) == 2
-    with engine.connect() as connection:
-        price = connection.execute(text("SELECT price FROM products")).scalar()
-    assert price is None  # a blank price field means "on request"
 
 
 def test_slug_change_of_a_published_product_redirects(site: Site) -> None:

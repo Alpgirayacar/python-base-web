@@ -1,21 +1,63 @@
 {% extends "base.html" %}
+{% from "web/_macros.html" import product_grid, artist_photo %}
+{% set hero = (featured_products or new_products or [None])[0] %}
 {% block content %}
-<h1>{{ app_name }}</h1>
-{#- Spec 0003 placeholder: the shop window. -#}
-{% if featured_products %}
-<section aria-labelledby="featured">
-  <h2 id="featured">Featured products</h2>
-  {% with products = featured_products %}{% include "web/_product_items.html" %}{% endwith %}
+<section class="hero{% if not (hero and hero.cover) %} hero-plain{% endif %}" aria-labelledby="hero-title">
+  {% if hero and hero.cover %}
+  <div class="hero-media"><img src="{{ file_url(hero.cover) }}" alt="{{ hero.name }}{% if hero.artist %} by {{ hero.artist.name }}{% endif %}"></div>
+  {% endif %}
+  <div class="hero-text">
+    <p class="eyebrow">Original contemporary art</p>
+    <h1 id="hero-title">Art to live with</h1>
+    <p>Paintings, works on paper and photography by emerging and established artists, chosen one piece at a time.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ product_prefix }}">Explore the collection</a>
+      <a class="btn btn-ghost" href="/artists">Meet the artists</a>
+    </div>
+  </div>
 </section>
-{% endif %}
-<section aria-labelledby="new-products">
-  <h2 id="new-products">New products</h2>
-  {% with products = new_products %}{% include "web/_product_items.html" %}{% endwith %}
-  <p><a href="{{ product_prefix }}">All products</a></p>
-</section>
-<section aria-labelledby="latest">
-  <h2 id="latest">Son yazılar</h2>
-  {% include "web/_article_items.html" %}
-  <p><a href="{{ article_prefix }}">Tüm yazılar</a></p>
-</section>
+
+<div class="wrap">
+  {% if featured_products %}
+  <section class="section" aria-labelledby="featured">
+    <div class="section-head">
+      <h2 id="featured">Featured works</h2>
+      <a class="link-arrow" href="{{ product_prefix }}">View all</a>
+    </div>
+    {{ product_grid(featured_products, file_url) }}
+  </section>
+  {% endif %}
+
+  <section class="section" aria-labelledby="new-in">
+    <div class="section-head">
+      <h2 id="new-in">New in</h2>
+      <a class="link-arrow" href="{{ product_prefix }}?sort=newest">All new works</a>
+    </div>
+    {{ product_grid(new_products, file_url, "New works are on their way.") }}
+  </section>
+
+  {% if artists %}
+  <section class="section" aria-labelledby="home-artists">
+    <div class="section-head">
+      <h2 id="home-artists">Artists</h2>
+      <a class="link-arrow" href="/artists">All artists</a>
+    </div>
+    <ul class="artist-grid">
+      {% for artist in artists %}
+      <li class="artist-card"><a href="/artists/{{ artist.slug }}">{{ artist_photo(artist, file_url) }}<span class="name">{{ artist.name }}</span>{% if artist.title %}<span class="role">{{ artist.title }}</span>{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if articles %}
+  <section class="section" aria-labelledby="journal">
+    <div class="section-head">
+      <h2 id="journal">From the journal</h2>
+      <a class="link-arrow" href="{{ article_prefix }}">Read more</a>
+    </div>
+    {% include "web/_article_items.html" %}
+  </section>
+  {% endif %}
+</div>
 {% endblock %}

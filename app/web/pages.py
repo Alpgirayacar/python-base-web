@@ -25,8 +25,10 @@ from app.web.catalog import product_page
 from app.web.deps import services, visitors
 
 PER_PAGE = 10
-HOME_COUNT = 5
+HOME_COUNT = 3
 HOME_PRODUCTS = 8
+HOME_FEATURED = 4
+HOME_ARTISTS = 6
 SITEMAP_PAGES = 50
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
 
@@ -65,7 +67,7 @@ def build_router(article_prefix: str) -> APIRouter:
         latest = registry.articles.search(
             ArticleQuery(), PageRequest(HOME_COUNT, 0), published_only=True
         )
-        featured = product_page(registry, ProductQuery(featured_only=True), 1, HOME_PRODUCTS)
+        featured = product_page(registry, ProductQuery(featured_only=True), 1, HOME_FEATURED)
         newest = product_page(registry, ProductQuery(), 1, HOME_PRODUCTS)
         categories = registry.categories.list_all()
         return toolkit(request).renderer.render(
@@ -78,7 +80,7 @@ def build_router(article_prefix: str) -> APIRouter:
                 "featured_products": featured["products"],
                 "new_products": newest["products"],
                 "top_categories": [c for c in categories if c.parent_id is None],
-                "currency": newest["currency"],
+                "artists": registry.artists.with_published_works()[:HOME_ARTISTS],
             },
         )
 
@@ -148,7 +150,6 @@ def build_router(article_prefix: str) -> APIRouter:
             context.update(
                 products=found["products"],
                 product_total=found["total"],
-                currency=found["currency"],
             )
         return toolkit(request).renderer.render(request, "web/search.html", context)
 
@@ -162,7 +163,10 @@ def build_router(article_prefix: str) -> APIRouter:
         # Spec 0003: "Contact us about this product" opens the form with the product chosen.
         chosen = registry.products.find_published(product)
         values = {"subject": f"Inquiry: {chosen.name}"[:200]} if chosen else {}
-        return _contact_page(request, {"sent": sent, "values": values, "product": chosen})
+        return _contact_page(
+            request,
+            {"sent": sent, "values": values, "product": chosen, "file_url": registry.files.url},
+        )
 
     @router.post("/contact")
     async def contact_submit(request: Request, registry: Services) -> Response:
@@ -200,7 +204,12 @@ def build_router(article_prefix: str) -> APIRouter:
             chosen = registry.products.find_published(values["product"])
             return _contact_page(
                 request,
-                {"error": error, "values": values, "product": chosen},
+                {
+                    "error": error,
+                    "values": values,
+                    "product": chosen,
+                    "file_url": registry.files.url,
+                },
                 status_code=422,
             )
         return RedirectResponse("/contact?sent=1", status_code=303)
@@ -232,6 +241,8 @@ def build_router(article_prefix: str) -> APIRouter:
         urls += [
             f"{base}/categories/{category.slug}" for category in registry.categories.list_all()
         ]
+        urls.append(f"{base}/artists")
+        urls += [f"{base}/artists/{a.slug}" for a in registry.artists.with_published_works()]
         body = "".join(f"<url><loc>{escape(url)}</loc></url>" for url in urls)
         xml = (
             '<?xml version="1.0" encoding="UTF-8"?>'

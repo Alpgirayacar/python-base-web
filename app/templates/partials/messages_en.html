@@ -1,0 +1,28 @@
+{#- Spec 0004: machine codes -> English text for the public site (the admin area keeps
+    partials/messages.html in Turkish). An unknown code falls back to a general sentence. -#}
+{% macro message(code) -%}
+{%- set texts = {
+  "not_found": "We couldn't find the page you were looking for.",
+  "article_not_found": "We couldn't find that story.",
+  "product_not_found": "We couldn't find that work. It may have been removed.",
+  "artist_not_found": "We couldn't find that artist.",
+  "category_not_found": "We couldn't find that collection.",
+  "tag_not_found": "We couldn't find that tag.",
+  "file_not_found": "We couldn't find that file.",
+  "method_not_allowed": "That action isn't available here.",
+  "validation_error": "Some of the details sent were not valid.",
+  "internal_error": "Something went wrong on our side. Please try again in a moment.",
+  "http_error": "The request could not be completed.",
+  "too_large": "What you sent is too large.",
+  "forbidden": "You don't have access to this page.",
+  "csrf_failed": "The form expired. Please reload the page and try again.",
+  "too_many_requests": "Too many attempts. Please wait a minute and try again.",
+  "captcha_failed": "We couldn't verify you're human. Please try again.",
+  "too_many_messages": "We've received several messages from this address today. Please try again tomorrow.",
+  "name_required": "Please tell us your name.",
+  "email_invalid": "Please enter a valid email address.",
+  "subject_too_long": "The subject is too long (200 characters at most).",
+  "message_required": "Please write your message (5,000 characters at most).",
+} -%}
+{{ texts.get(code, "Something went wrong (" ~ code ~ ").") }}
+{%- endmacro %}
