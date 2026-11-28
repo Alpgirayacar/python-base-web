@@ -17,7 +17,7 @@ HOST_PREFIX = "__Host-"
 @dataclass(frozen=True)
 class CookieJar:
     secure: bool
-    app_slug: str = "pyweb"
+    app_slug: str = "atakerarthouse"
 
     def name(self, purpose: str) -> str:
         base = f"{self.app_slug}_{purpose}"

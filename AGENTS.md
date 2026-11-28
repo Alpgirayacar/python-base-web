@@ -1,6 +1,6 @@
 # AGENTS.md — Project Rules
 
-**pybase-web** — küçük siteler için başlangıç şablonu: tek FastAPI + Jinja2 uygulaması (herkese açık
+**atakerarthouse** — küçük siteler için başlangıç şablonu: tek FastAPI + Jinja2 uygulaması (herkese açık
 site + `/admin` yönetim alanı), doğrudan PostgreSQL. Python 3.14 · uv · SQLAlchemy · Alembic · Docker.
 Kardeş şablon: `python-base-big-layered` (API + site + panel); servis/repository/model kodu ortaktır.
 

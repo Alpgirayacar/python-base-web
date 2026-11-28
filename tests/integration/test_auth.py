@@ -43,12 +43,12 @@ def test_listed_google_address_signs_in_and_gets_a_session(site: Site, engine: E
     editor = site.signed_in("editor")
     assert 'action="/admin/logout"' in editor.page("/admin")
     cookie_names = {cookie.name for cookie in editor.client.cookies.jar}
-    assert "__Host-pyweb_session" in cookie_names
+    assert "__Host-atakerarthouse_session" in cookie_names
     sessions = _sessions(engine, "editor@example.com")
     assert len(sessions) == 1 and sessions[0][1] is None
     with engine.connect() as connection:
         stored = connection.execute(text("SELECT token_hash FROM auth_sessions")).scalars().all()
-    token = editor.client.cookies.get("__Host-pyweb_session")
+    token = editor.client.cookies.get("__Host-atakerarthouse_session")
     assert token and token not in stored  # only the hash is stored
 
 
@@ -96,14 +96,14 @@ def test_editor_cannot_open_superadmin_or_admin_pages(site: Site) -> None:
 
 def test_logout_revokes_the_session_row(site: Site, engine: Engine) -> None:
     editor = site.signed_in("editor")
-    old_token = editor.client.cookies.get("__Host-pyweb_session")
+    old_token = editor.client.cookies.get("__Host-atakerarthouse_session")
     response = editor.post("/admin/logout")
     assert response.status_code == 303 and response.headers["location"] == "/admin/login"
     sessions = _sessions(engine, "editor@example.com")
     assert len(sessions) == 1 and sessions[0][1] is not None
     # The old cookie value no longer opens anything.
     replay = site.browser()
-    replay.client.cookies.set("__Host-pyweb_session", str(old_token))
+    replay.client.cookies.set("__Host-atakerarthouse_session", str(old_token))
     assert replay.get("/admin").headers["location"] == "/admin/login"
 
 
@@ -126,10 +126,10 @@ def test_sign_in_rotates_the_session(site: Site, engine: Engine) -> None:
     browser.page("/admin/login")
     login_token = browser.csrf
     assert browser.post("/admin/auth/dev-login").status_code == 303
-    first = browser.client.cookies.get("__Host-pyweb_session")
+    first = browser.client.cookies.get("__Host-atakerarthouse_session")
     response = browser.post("/admin/auth/dev-login", {"csrf_token": login_token})
     assert response.status_code == 303
-    second = browser.client.cookies.get("__Host-pyweb_session")
+    second = browser.client.cookies.get("__Host-atakerarthouse_session")
     assert first != second
     sessions = _sessions(engine, "dev@localhost")
     assert len(sessions) == 2 and sessions[0][1] is not None and sessions[1][1] is None

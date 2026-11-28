@@ -36,7 +36,7 @@ def test_the_sign_in_page_is_a_card_without_the_menu(site: Site) -> None:
     assert 'href="/admin/auth/google/start"' in html
     assert 'action="/admin/auth/dev-login"' in html  # AUTH_DEV_LOGIN is on in the tests
     assert 'id="admin-menu"' not in html
-    assert '<span class="brand-name">pybase-web</span>' in html  # APP_NAME, no site of its own
+    assert '<span class="brand-name">atakerarthouse</span>' in html  # APP_NAME, no site of its own
     assert '<link rel="stylesheet" href="/static/css/admin.css">' in html
     assert not _INLINE.search(html), _INLINE.search(html)
 
@@ -76,7 +76,7 @@ def test_every_panel_page_uses_the_layout_and_nothing_inline(site: Site) -> None
     ]:
         html = admin.page(path)
         assert 'class="shell"' in html and 'id="admin-menu"' in html, path
-        assert '<span class="brand-name">pybase-web</span>' in html, path
+        assert '<span class="brand-name">atakerarthouse</span>' in html, path
         assert '<script src="/static/js/admin.js"></script>' in html, path
         assert not _INLINE.search(html), (path, _INLINE.search(html))
 

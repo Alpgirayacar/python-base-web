@@ -1,5 +1,5 @@
 [project]
-name = "pybase-web"
+name = "atakerarthouse"
 version = "0.1.0"
 description = "One FastAPI + Jinja2 application: the public site and its /admin area, straight on PostgreSQL"
 requires-python = ">=3.14"

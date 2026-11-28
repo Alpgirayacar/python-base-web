@@ -18,8 +18,8 @@ import pytest
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
 # The throwaway database of compose.check.yaml, as its own compose project and port, so a run
-# from the IDE never shares a container with scripts/check (pyweb-check, 58432).
-IDE_PROJECT = "pyweb-ide"
+# from the IDE never shares a container with scripts/check (atakerarthouse-check, 58432).
+IDE_PROJECT = "atakerarthouse-ide"
 IDE_PORT = "58433"
 IDE_DATABASE_URL = f"postgresql+psycopg://check:check@127.0.0.1:{IDE_PORT}/check"
 CHECK_COMPOSE_FILE = ROOT_DIR / "compose.check.yaml"

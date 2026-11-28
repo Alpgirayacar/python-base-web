@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unit tests in the image built from the same base as production
         run: |
-          docker build --target test -t pybase-web-test .
-          docker run --rm pybase-web-test
+          docker build --target test -t atakerarthouse-test .
+          docker run --rm atakerarthouse-test
       - name: Production image builds
-        run: docker build --target production -t pybase-web .
+        run: docker build --target production -t atakerarthouse .

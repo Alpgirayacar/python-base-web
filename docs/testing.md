@@ -20,9 +20,9 @@
 
 ## Entegrasyon testleri (`tests/integration`, gerçek PostgreSQL)
 
-- `scripts/check` geçici veritabanını kendisi açar (`compose.check.yaml`, proje `pyweb-check`, port
+- `scripts/check` geçici veritabanını kendisi açar (`compose.check.yaml`, proje `atakerarthouse-check`, port
   58432) ve `TEST_DATABASE_URL` verir; adım bitince `down -v` (kırmızıda ve Ctrl+C'de de).
-- IDE'den ya da düz `uv run pytest` ile: oturum kendi kopyasını açar (proje `pyweb-ide`, port 58433) ve
+- IDE'den ya da düz `uv run pytest` ile: oturum kendi kopyasını açar (proje `atakerarthouse-ide`, port 58433) ve
   sonunda siler. `DATABASE_URL` **asla** kullanılmaz (geliştirme veritabanı boşaltılmasın).
 - Her test sonunda bütün tablolar `TRUNCATE` edilir.
 - Google'ın tarafı sahtedir: `FakeOAuth` (PKCE verifier'ı gerçekten denetler) + `FakeIdentity`

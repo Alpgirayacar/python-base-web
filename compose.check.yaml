@@ -1,9 +1,9 @@
 # Throwaway PostgreSQL for integration tests. Not for development: use docker-compose.yaml.
-# scripts/check runs it as project pyweb-check on port 58432; tests started from the IDE (or a
-# plain `uv run pytest`) run their own copy as project pyweb-ide on CHECK_DB_PORT=58433, so the two
+# scripts/check runs it as project atakerarthouse-check on port 58432; tests started from the IDE (or a
+# plain `uv run pytest`) run their own copy as project atakerarthouse-ide on CHECK_DB_PORT=58433, so the two
 # never share a container. Both remove it (down -v) when they finish: nothing is left running
 # (docs/testing.md).
-name: pyweb-check
+name: atakerarthouse-check
 services:
   db:
     image: postgres:18

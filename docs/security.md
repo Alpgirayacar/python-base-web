@@ -32,7 +32,7 @@ Giriş uçları istemci adresi başına dakikada `AUTH_RATE_LIMIT_PER_MINUTE` is
 
 - Giriş, `auth_sessions`'a yeni bir satır açar. Çerez yalnızca rastgele bir token taşır
   (`secrets.token_urlsafe(32)`); veritabanında yalnızca **sha256**'sı (`token_hash`) durur.
-- Çerez: `__Host-pyweb_session` (üretimde), `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, Domain
+- Çerez: `__Host-atakerarthouse_session` (üretimde), `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, Domain
   yok. Yerel http için `SECURE_COOKIES=false` önek ve Secure'u kaldırır.
 - Mutlak ömür `SESSION_HOURS` (12 saat), boşta kalma `SESSION_IDLE_MINUTES` (2 saat;
   `last_seen_at` en çok dakikada bir yazılır).

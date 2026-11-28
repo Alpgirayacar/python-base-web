@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # empty TURNSTILE_SECRET_KEY would be an empty secret and switch the captcha on without one.
     model_config = SettingsConfigDict(extra="ignore", frozen=True, env_ignore_empty=True)
 
-    app_name: str = "pybase-web"
+    app_name: str = "atakerarthouse"
     environment: Environment = "local"
     database_url: str
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     storage_endpoint_url: str | None = None
     storage_access_key: SecretStr | None = None
     storage_secret_key: SecretStr | None = None
-    storage_bucket: str = "pybase-web"
+    storage_bucket: str = "atakerarthouse"
     storage_region: str = "auto"
     image_max_mb: int = Field(default=5, ge=1, le=50)
     audio_max_mb: int = Field(default=100, ge=1, le=2000)

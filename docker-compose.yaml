@@ -3,13 +3,13 @@
 #   docker compose up -d --build
 #   http://127.0.0.1:8095 (site)   http://127.0.0.1:8095/admin (admin area)
 # Every port is bound to 127.0.0.1 only. Secrets come from .env (never committed).
-name: pybase-web
+name: atakerarthouse
 
 x-app-env: &app-env
-  APP_NAME: ${APP_NAME:-pybase-web}
+  APP_NAME: ${APP_NAME:-atakerarthouse}
   ENVIRONMENT: local
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
-  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pyweb}:${POSTGRES_PASSWORD:?set in .env}@db:5432/${POSTGRES_DB:-pyweb}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-atakerarthouse}:${POSTGRES_PASSWORD:?set in .env}@db:5432/${POSTGRES_DB:-atakerarthouse}
   SESSION_SECRET: ${SESSION_SECRET:?run python scripts/set_env.py --security}
   VIEW_SALT: ${VIEW_SALT:?run python scripts/set_env.py --security}
   PUBLIC_BASE_URL: http://127.0.0.1:${APP_HOST_PORT:-8095}
@@ -38,9 +38,9 @@ services:
   db:
     image: postgres:18
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-pyweb}
+      POSTGRES_USER: ${POSTGRES_USER:-atakerarthouse}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-pyweb}
+      POSTGRES_DB: ${POSTGRES_DB:-atakerarthouse}
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"
     volumes:

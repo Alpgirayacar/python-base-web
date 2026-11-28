@@ -139,7 +139,7 @@ def _set_cookie(jar: CookieJar) -> str:
 
 def test_secure_session_cookie_has_host_prefix_and_flags() -> None:
     header = _set_cookie(CookieJar(secure=True))
-    assert header.startswith("__Host-pyweb_session=token-value")
+    assert header.startswith("__Host-atakerarthouse_session=token-value")
     lowered = header.lower()
     for flag in ("httponly", "secure", "samesite=lax", "path=/", "max-age=3600"):
         assert flag in lowered
@@ -149,7 +149,7 @@ def test_secure_session_cookie_has_host_prefix_and_flags() -> None:
 def test_local_session_cookie_drops_prefix_and_secure_only() -> None:
     header = _set_cookie(CookieJar(secure=False))
     lowered = header.lower()
-    assert header.startswith("pyweb_session=")
+    assert header.startswith("atakerarthouse_session=")
     assert "secure" not in lowered
     assert "httponly" in lowered and "samesite=lax" in lowered
 

@@ -1,17 +1,17 @@
 # Canlıya alma (genel sunucu)
 
-Düzen: kod `/opt/pybase-web` (git clone), container'lar Docker Compose ile
+Düzen: kod `/opt/atakerarthouse` (git clone), container'lar Docker Compose ile
 (`docker-compose.prod.yaml`), veritabanı sunucudaki ortak `main-db-postgres` içinde **kendi
 kullanıcısı ve kendi veritabanıyla** (`postgres-network`), önde Nginx (TLS, HSTS, `/media/`).
-Aşağıdaki `example.com`, `pybaseweb` ve `8095` yeni projeye göre değişir.
+Aşağıdaki `atakerarthouse.com`, `atakerarthouse` ve `8095` yeni projeye göre değişir.
 
 ## Ne nereye
 
 | Parça | Nerede | Dışarıya |
 |---|---|---|
-| Uygulama (site + /admin) | container `app`, `127.0.0.1:8095` | Nginx → `https://example.com` |
-| Yüklenen dosyalar | host klasörü `/opt/pybase-web/data/files` (uid 10001) | Nginx → `https://example.com/media/` (yalnızca okuma, doğrudan diskten) |
-| Veritabanı | `main-db-postgres` içinde `pybaseweb` veritabanı / kullanıcısı | hiç |
+| Uygulama (site + /admin) | container `app`, `127.0.0.1:8095` | Nginx → `https://atakerarthouse.com` |
+| Yüklenen dosyalar | host klasörü `/opt/atakerarthouse/data/files` (uid 10001) | Nginx → `https://atakerarthouse.com/media/` (yalnızca okuma, doğrudan diskten) |
+| Veritabanı | `main-db-postgres` içinde `atakerarthouse` veritabanı / kullanıcısı | hiç |
 | Migration | container `migrate` (tek seferlik `alembic upgrade head`) | — |
 
 ## 0 · Ön kontrol (hiçbir şey değişmez)
@@ -20,7 +20,7 @@ Aşağıdaki `example.com`, `pybaseweb` ve `8095` yeni projeye göre değişir.
 docker ps --format '{{.Names}}  {{.Ports}}'
 sudo ss -ltnp | grep -E ':8095\b'                       # boş olmalı
 docker network ls | grep postgres-network
-docker exec main-db-postgres psql -U masteruser -d postgres -tAc "SELECT datname FROM pg_database WHERE datname = 'pybaseweb';"   # boş
+docker exec main-db-postgres psql -U masteruser -d postgres -tAc "SELECT datname FROM pg_database WHERE datname = 'atakerarthouse';"   # boş
 df -h /opt | tail -1
 ```
 
@@ -29,9 +29,9 @@ Port doluysa `.env`'de `APP_HOST_PORT` ve `deploy/nginx/site.conf`'taki `proxy_p
 ## 1 · Kodu al
 
 ```bash
-sudo mkdir -p /opt/pybase-web && sudo chown "$USER:$USER" /opt/pybase-web
-git clone <repo-adresi> /opt/pybase-web
-cd /opt/pybase-web || exit
+sudo mkdir -p /opt/atakerarthouse && sudo chown "$USER:$USER" /opt/atakerarthouse
+git clone <repo-adresi> /opt/atakerarthouse
+cd /opt/atakerarthouse || exit
 mkdir -p data/files && sudo chown -R 10001:10001 data/files && chmod 711 data
 ```
 
@@ -41,11 +41,11 @@ altındaki her dosya 403 döner. Uygulama dosyaları 0644, klasörleri 0755 yaza
 ## 2 · .env
 
 ```bash
-cd /opt/pybase-web || exit
+cd /opt/atakerarthouse || exit
 cp deploy/env.production.example .env && chmod 600 .env
 python3 scripts/set_env.py --server --security     # PYWEB_DB_PASSWORD, SESSION_SECRET, VIEW_SALT
 python3 scripts/set_env.py --google                # GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET
-python3 scripts/set_env.py PUBLIC_BASE_URL=https://example.com INITIAL_SUPERADMINS=ben@example.com
+python3 scripts/set_env.py PUBLIC_BASE_URL=https://atakerarthouse.com INITIAL_SUPERADMINS=ben@atakerarthouse.com
 python3 scripts/set_env.py --turnstile             # isteğe bağlı
 python3 scripts/set_env.py --cloudflare            # ziyaret sayıları için (spec 0002)
 python3 scripts/set_env.py CLOUDFLARE_WEB_ANALYTICS_BEACON=true   # site Cloudflare arkasındaysa
@@ -63,17 +63,17 @@ Token yoksa panel ziyaret sayısı gösteremez ve geçmiş kaydı çalışmaz; s
 ## 3 · Veritabanı kullanıcısı ve veritabanı
 
 ```bash
-cd /opt/pybase-web || exit
+cd /opt/atakerarthouse || exit
 PW=$(grep '^PYWEB_DB_PASSWORD=' .env | cut -d= -f2-)
-echo "CREATE ROLE pybaseweb LOGIN PASSWORD :'pw';" | docker exec -i main-db-postgres psql -U masteruser -d postgres -v ON_ERROR_STOP=1 -v pw="$PW"
+echo "CREATE ROLE atakerarthouse LOGIN PASSWORD :'pw';" | docker exec -i main-db-postgres psql -U masteruser -d postgres -v ON_ERROR_STOP=1 -v pw="$PW"
 unset PW
-docker exec main-db-postgres psql -U masteruser -d postgres -c 'CREATE DATABASE pybaseweb OWNER pybaseweb;'
+docker exec main-db-postgres psql -U masteruser -d postgres -c 'CREATE DATABASE atakerarthouse OWNER atakerarthouse;'
 ```
 
 ## 4 · Derle, başlat, içeriden dene
 
 ```bash
-cd /opt/pybase-web || exit
+cd /opt/atakerarthouse || exit
 docker compose -f docker-compose.prod.yaml config --quiet
 docker compose -f docker-compose.prod.yaml up -d --build
 docker compose -f docker-compose.prod.yaml ps                          # migrate: Exited (0); app: healthy
@@ -85,28 +85,28 @@ docker compose -f docker-compose.prod.yaml logs --tail 30 app
 ## 5 · Nginx
 
 ```bash
-sudo cp deploy/nginx/site.conf /etc/nginx/sites-available/example.com    # alan adını ve yolları düzeltin
-sudo ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/
-sudo certbot --nginx -d example.com                                       # ilk kez
+sudo cp deploy/nginx/site.conf /etc/nginx/sites-available/atakerarthouse.com    # alan adını ve yolları düzeltin
+sudo ln -s /etc/nginx/sites-available/atakerarthouse.com /etc/nginx/sites-enabled/
+sudo certbot --nginx -d atakerarthouse.com                                       # ilk kez
 sudo nginx -t && sudo nginx -s reload
 ```
 
 Kontrol:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' https://example.com/                     # 200
-curl -s -o /dev/null -w '%{http_code}\n' https://example.com/admin/login          # 200
-curl -sI https://example.com/ | grep -i strict-transport                          # HSTS var
-curl -s -o /dev/null -w '%{http_code}\n' https://example.com/media/               # 404 (liste kapalı)
-curl -s -o /dev/null -w '%{http_code}\n' "https://example.com/media/x.jpg?a=1"    # 404 (sorgu yok)
-curl -s -o /dev/null -w '%{http_code}\n' -X PUT https://example.com/media/deneme  # 403
+curl -s -o /dev/null -w '%{http_code}\n' https://atakerarthouse.com/                     # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://atakerarthouse.com/admin/login          # 200
+curl -sI https://atakerarthouse.com/ | grep -i strict-transport                          # HSTS var
+curl -s -o /dev/null -w '%{http_code}\n' https://atakerarthouse.com/media/               # 404 (liste kapalı)
+curl -s -o /dev/null -w '%{http_code}\n' "https://atakerarthouse.com/media/x.jpg?a=1"    # 404 (sorgu yok)
+curl -s -o /dev/null -w '%{http_code}\n' -X PUT https://atakerarthouse.com/media/deneme  # 403
 ```
 
 ## 6 · Dışarıdaki ayarlar
 
 - Google Cloud Console → OAuth istemcisi → Authorized redirect URIs:
-  `https://example.com/admin/auth/google/callback`; onay ekranı **Published**.
-- Cloudflare Turnstile (kullanılıyorsa) → Hostname listesinde `example.com`.
+  `https://atakerarthouse.com/admin/auth/google/callback`; onay ekranı **Published**.
+- Cloudflare Turnstile (kullanılıyorsa) → Hostname listesinde `atakerarthouse.com`.
 - Cloudflare Web Analytics → siteyi "Automatic setup" ile ekleyin; site tag'i ve hesap kimliğini
   `--cloudflare` ile girin, `CLOUDFLARE_WEB_ANALYTICS_BEACON=true` yapın (yoksa CSP betiği engeller).
 
@@ -125,8 +125,8 @@ güncellerken aynılarına bakın:
 ## Güncelleme
 
 ```bash
-cd /opt/pybase-web || exit
-docker exec main-db-postgres pg_dump -U pybaseweb -d pybaseweb | gzip > /opt/backups/pybaseweb-$(date +%F-%H%M).sql.gz
+cd /opt/atakerarthouse || exit
+docker exec main-db-postgres pg_dump -U atakerarthouse -d atakerarthouse | gzip > /opt/backups/atakerarthouse-$(date +%F-%H%M).sql.gz
 git pull
 docker compose -f docker-compose.prod.yaml up -d --build      # migrate yeni migration'ları uygular
 docker compose -f docker-compose.prod.yaml ps
@@ -137,9 +137,9 @@ Asla `docker compose ... down -v` (üretimde volume yok ama alışkanlık olarak
 ## Yedek (cron, root)
 
 ```cron
-15 3 * * * docker exec main-db-postgres pg_dump -U pybaseweb -d pybaseweb | gzip > /opt/backups/pybaseweb-db-$(date +\%F).sql.gz
-30 3 * * 0 tar czf /opt/backups/pybaseweb-files-$(date +\%F).tgz -C /opt/pybase-web/data files
-0 4 * * * find /opt/backups -name 'pybaseweb-*' -mtime +14 -delete
+15 3 * * * docker exec main-db-postgres pg_dump -U atakerarthouse -d atakerarthouse | gzip > /opt/backups/atakerarthouse-db-$(date +\%F).sql.gz
+30 3 * * 0 tar czf /opt/backups/atakerarthouse-files-$(date +\%F).tgz -C /opt/atakerarthouse/data files
+0 4 * * * find /opt/backups -name 'atakerarthouse-*' -mtime +14 -delete
 ```
 
 ## Geri dönüş

@@ -10,17 +10,17 @@
 #     owned by uid 10001 (the image's user); Nginx serves it read-only under /media/.
 # Port (127.0.0.1 only; check it is free first): APP_HOST_PORT, default 8095, the same as in
 # deploy/nginx/site.conf.
-name: pybase-web
+name: atakerarthouse
 
 x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "3" }
 
 x-app-env: &app-env
-  APP_NAME: ${APP_NAME:-pybase-web}
+  APP_NAME: ${APP_NAME:-atakerarthouse}
   ENVIRONMENT: production
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
-  DATABASE_URL: postgresql+psycopg://${PYWEB_DB_USER:-pybaseweb}:${PYWEB_DB_PASSWORD:?set in .env}@${PYWEB_DB_HOST:-main-db-postgres}:5432/${PYWEB_DB_NAME:-pybaseweb}
+  DATABASE_URL: postgresql+psycopg://${PYWEB_DB_USER:-atakerarthouse}:${PYWEB_DB_PASSWORD:?set in .env}@${PYWEB_DB_HOST:-main-db-postgres}:5432/${PYWEB_DB_NAME:-atakerarthouse}
   SESSION_SECRET: ${SESSION_SECRET:?run python3 scripts/set_env.py --security}
   VIEW_SALT: ${VIEW_SALT:?run python3 scripts/set_env.py --security}
   PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set in .env}
@@ -69,7 +69,7 @@ services:
     command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000",
               "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]
     volumes:
-      - ${FILES_DATA_DIR:-/opt/pybase-web/data/files}:/data/files
+      - ${FILES_DATA_DIR:-/opt/atakerarthouse/data/files}:/data/files
     ports:
       - "127.0.0.1:${APP_HOST_PORT:-8095}:8000"
     healthcheck:

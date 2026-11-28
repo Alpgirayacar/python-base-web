@@ -20,7 +20,7 @@ MEDIA_BASE = "https://media.example.test/bucket"
 CLIENT_ID = "test-client.apps.googleusercontent.com"
 
 BASE_ENV = {
-    "APP_NAME": "pybase-web",
+    "APP_NAME": "atakerarthouse",
     "ENVIRONMENT": "test",
     "SESSION_SECRET": SECRET,
     "VIEW_SALT": VIEW_SALT,

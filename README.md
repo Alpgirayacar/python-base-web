@@ -1,4 +1,4 @@
-# pybase-web
+# atakerarthouse
 
 Küçük siteler için yeniden kullanılabilir başlangıç şablonu: **tek** FastAPI + Jinja2 uygulaması hem
 herkese açık siteyi hem de yalnızca yöneticilere açık `/admin` alanını sunar ve PostgreSQL'e
@@ -71,7 +71,7 @@ docker build --target production .
 Docker olmadan, makinede çalıştırmak için (veritabanı compose'dan, port 5434):
 
 ```bash
-export DATABASE_URL=postgresql+psycopg://pyweb:<şifre>@127.0.0.1:5434/pyweb
+export DATABASE_URL=postgresql+psycopg://atakerarthouse:<şifre>@127.0.0.1:5434/atakerarthouse
 export SESSION_SECRET=... VIEW_SALT=... SECURE_COOKIES=false AUTH_DEV_LOGIN=true STORAGE_LOCAL_DIR=./data/files
 uv run alembic upgrade head
 uv run uvicorn app.main:create_app --factory --reload     # http://127.0.0.1:8000
@@ -84,7 +84,7 @@ uv run uvicorn app.main:create_app --factory --reload     # http://127.0.0.1:800
    çalıştırır, ama yerelde `./scripts/check` için bit gerekir).
 2. `pyproject.toml` → `name`, `description`; `.env.example` ve `deploy/env.production.example` →
    `APP_NAME`, veritabanı adları; `docker-compose*.yaml` → `name:`; `compose.check.yaml` ve
-   `scripts/check.conf` → proje adı (`pyweb-check`) ve portlar (`58432`/`58433`) başka projelerle
+   `scripts/check.conf` → proje adı (`atakerarthouse-check`) ve portlar (`58432`/`58433`) başka projelerle
    çakışmasın.
 3. `deploy/nginx/site.conf` → alan adı, port (`8095`), dosya klasörü.
 4. `AGENTS.md` ilk satırı ve `docs/domain.md` yeni projenin alanını anlatsın.

@@ -2,7 +2,8 @@
 
 - scripts/check (and CI) start the throwaway database themselves and pass TEST_DATABASE_URL.
 - Run any other way (the IDE's run button, plain `uv run pytest`), the session starts its own
-  throwaway database (compose project pyweb-ide) and removes it (down -v) when the session ends.
+  throwaway database (compose project atakerarthouse-ide) and removes it (down -v) when the
+  session ends.
   DATABASE_URL is ignored, so a development setting can never reach these tests.
 
 Isolation: every test leaves the tables empty (TRUNCATE after each test).
