@@ -4,6 +4,22 @@
 site + `/admin` yönetim alanı), doğrudan PostgreSQL. Python 3.14 · uv · SQLAlchemy · Alembic · Docker.
 Kardeş şablon: `python-base-big-layered` (API + site + panel); servis/repository/model kodu ortaktır.
 
+## ⛔ Bu bir ŞABLON: üstüne proje yazılmaz
+
+Bu repo (`github.com/Alpgirayacar/python-base-web`) **dondurulmuş bir şablondur**. Yalnızca yeni
+projeler açmak için kopyalanır; hiçbir sitenin ya da müşterinin kodu buraya yazılmaz.
+
+- `git remote -v` bu repoyu gösteriyorsa, buradaki görev yalnızca **şablonun kendisini** genel olarak
+  iyileştirmek olabilir; bunu da insan açıkça "şablonu değiştir" dediyse yap.
+- Bir siteye ya da müşteriye özel her istek (ad, logo, alan adı, ürün, içerik, deploy) burada
+  **yapılmaz**. Dur ve önce yeni proje aç: GitHub'da "Use this template" ile yeni repo ya da klasörü
+  kopyalayıp yeni bir repoya bağla (`README.md` → "Bu şablondan yeni proje başlatmak").
+- Bu klasörde `git remote set-url`, proje adını değiştirme ya da şablon `main`'ine siteye özel commit
+  **yasaktır**.
+
+Bu şablondan açılmış bir projedeysen (`git remote -v` başka bir repo gösteriyorsa) bu bölümü ilk iş
+olarak sil; yeni projenin kuralı değildir.
+
 ## Operating mode
 
 **Mode: solo** — tek geliştirici, tek oturum. Ayrı rol (analist / reviewer / QA), ayrı oturum, segment

@@ -79,6 +79,9 @@ uv run uvicorn app.main:create_app --factory --reload     # http://127.0.0.1:800
 
 ## Bu şablondan yeni proje başlatmak
 
+> **Bu repo bir şablondur, üstüne proje yazılmaz.** Her yeni site kendi reposunda yaşar; bu repo
+> yalnızca şablonun kendisi için değişir.
+
 1. Klasörü kopyalayın (ya da GitHub'da "Use this template"), `git init`. Windows'ta ilk commit'ten
    önce `git add -A && git update-index --chmod=+x scripts/check` (CI yine de `sh scripts/check`
    çalıştırır, ama yerelde `./scripts/check` için bit gerekir).
@@ -87,7 +90,8 @@ uv run uvicorn app.main:create_app --factory --reload     # http://127.0.0.1:800
    `scripts/check.conf` → proje adı (`pyweb-check`) ve portlar (`58432`/`58433`) başka projelerle
    çakışmasın.
 3. `deploy/nginx/site.conf` → alan adı, port (`8095`), dosya klasörü.
-4. `AGENTS.md` ilk satırı ve `docs/domain.md` yeni projenin alanını anlatsın.
+4. `AGENTS.md` ilk satırı ve `docs/domain.md` yeni projenin alanını anlatsın; `AGENTS.md`'deki
+   "Bu bir ŞABLON" bölümünü silin (o kural yalnızca şablon reposu içindir).
 5. Yeni varlık: model (`app/models`) → migration → repository (+ `UnitOfWork`) → servis (+
    `ServiceRegistry` özelliği) → `app/admin/routes` + `app/admin/permissions.py` satırları → şablon.
 6. `./scripts/check` yeşil olmadan iş bitmiş sayılmaz.
